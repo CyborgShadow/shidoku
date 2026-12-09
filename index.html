@@ -53,7 +53,6 @@ main{display:grid;gap:12px;justify-items:center;align-content:start;--s:min(calc
 .cell.er{border-right:0}.cell.eb{border-bottom:0}
 .cell>svg{width:100%;height:100%;display:block}
 .cell>svg.paw{width:52%;height:52%;opacity:.55}
-.cell .dot{width:22%;height:22%;border-radius:50%;background:#2a1442;opacity:.28}
 .cell.bad::after{content:"";position:absolute;inset:6%;border:3px solid #e5383b;border-radius:50%;background:rgba(229,56,59,.18)}
 .cell.bad>svg{animation:shake .35s}
 .cell.hl{box-shadow:inset 0 0 0 4px #fff,inset 0 0 0 7px var(--accent)}
@@ -219,7 +218,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 320px;align-items:stretch;
 <button class="btn" id="goFree" style="width:100%;margin-top:8px">Start free play</button></div>
 <p class="stat" id="best"></p>
 <label class="tog"><span>Hearts<small>Lose one for each wrong shiba. Off means no pressure.</small></span><input type="checkbox" id="optH"></label>
-<label class="tog"><span>Auto paw dots<small>Dot the squares each shiba rules out.</small></span><input type="checkbox" id="optA"></label>
+<label class="tog"><span>Auto paws<small>Paw-mark the squares each shiba rules out.</small></span><input type="checkbox" id="optA"></label>
 <label class="tog"><span>Music<small>Calm background tunes.</small></span><input type="checkbox" id="optM"></label>
 <label class="tog"><span>Sound effects<small>Boops, paws and happy barks.</small></span><input type="checkbox" id="optS"></label>
 <button class="btn" id="goStats">Your progress</button>
@@ -549,7 +548,7 @@ function render(){
     if(hl.includes(i))cl.push('hl');
     if(i===lastNew)cl.push('new');
     if(S.done&&m===2)cl.push('done');
-    const inner=m===2?`<svg viewBox="0 0 100 100"><use href="#sh${S.col[g]+1}"/></svg>`:m===1?'<svg class="paw" viewBox="0 0 100 100"><use href="#paw"/></svg>':dots&&dots[i]?'<i class="dot"></i>':'';
+    const inner=m===2?`<svg viewBox="0 0 100 100"><use href="#sh${S.col[g]+1}"/></svg>`:m===1||(dots&&dots[i])?'<svg class="paw" viewBox="0 0 100 100"><use href="#paw"/></svg>':'';
     const lbl=`Row ${r+1} column ${c+1}, ${SH[S.col[g]].n}'s colour${m===2?', shiba':m===1?', paw mark':''}`;
     return `<button class="${cl.join(' ')}" data-i="${i}" style="background:${LAWN[S.col[g]]};--dl:${(r*.08).toFixed(2)}s" role="gridcell" aria-label="${lbl}">${inner}</button>`;
   }).join('');
@@ -563,7 +562,7 @@ function render(){
 
 const push=()=>{S.undo.push(S.marks.slice());if(S.undo.length>400)S.undo.shift()};
 function tap(i){
-  push();hl=[];const m=(S.marks[i]+1)%3;S.marks[i]=m;const r=i/S.n|0;
+  push();hl=[];const auto=S.marks[i]===0&&O.auto&&ruled()[i];const m=auto?2:(S.marks[i]+1)%3;S.marks[i]=m;const r=i/S.n|0;
   if(m===1)play('paw');else if(m===0)play('clear');
   if(m===2){lastNew=i;
     if(!isSol(i)&&O.hearts&&!S.relaxed){S.hearts--;play('wrong');react('bad');try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}
