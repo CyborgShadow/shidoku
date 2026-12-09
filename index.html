@@ -169,6 +169,23 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 320px;align-items:stretch;
 .col{height:calc(100vh - 110px);height:calc(100dvh - 110px);min-height:320px}
 .side{align-self:start;padding-top:42px}
 }
+/* hamburger drawer and compact sheets */
+.tools{grid-template-columns:repeat(2,minmax(0,1fr))}
+.drawerOv{justify-items:end;align-items:stretch;padding:0}
+.drawer{background:var(--panel);color:var(--ink);width:min(340px,88vw);height:100%;overflow:auto;padding:max(14px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));display:grid;align-content:start;gap:8px;border-left:4px solid var(--line);animation:slidein .22s ease-out}
+@keyframes slidein{from{transform:translateX(100%)}}
+.dhead{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.dhead h2{font:600 26px/1 Fredoka,Nunito,sans-serif;margin:0;flex:1}
+.ditem{border:0;border-radius:14px;background:var(--surf);box-shadow:0 3px 0 var(--line);min-height:52px;padding:8px 14px;display:flex;align-items:center;gap:12px;text-align:left;font:600 17px Fredoka,Nunito,sans-serif}
+.ditem svg{width:22px;height:22px;flex:none}
+.ditem small{display:block;font:700 13px Nunito,sans-serif;color:var(--soft)}
+.ditem:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
+.dsec{font:700 15px Nunito,sans-serif;color:var(--soft);margin:10px 0 0}
+.drawer .tog{background:var(--surf);border-radius:14px;padding:8px 14px;font-size:16px}
+.sheet{max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow:auto}
+.how{gap:12px}.how p{gap:12px;font-size:16px;line-height:1.35}.how svg{width:34px;height:34px}
+@media(max-width:600px){.sheet{padding:16px;gap:12px;border-radius:18px}.sheet h2{font-size:24px}.splash h2{font-size:36px}.splash .pack3 svg{width:64px;height:64px}.splash .pack3 svg:nth-child(2){width:84px;height:84px}}
+@media(prefers-reduced-motion:reduce){.drawer{animation:none}}
 </style>
 </head>
 <body>
@@ -182,8 +199,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 320px;align-items:stretch;
 <header>
 <svg class="logo" viewBox="0 0 100 100" aria-hidden="true"><use href="#sh1"/></svg>
 <h1>Shidoku</h1>
-<button class="ico" id="sndBtn" aria-pressed="true" aria-label="Mute sound"><svg id="sndOn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg><svg id="sndOff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="m16 9 6 6M22 9l-6 6"/></svg></button>
-<button class="btn hot" id="menuBtn">Puzzles</button>
+<button class="ico" id="menuBtn" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 </header>
 <main>
 <div class="col">
@@ -194,19 +210,26 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 320px;align-items:stretch;
 <div class="tools">
 <button class="tool" id="undo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Undo</button>
 <button class="tool" id="hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V16h8v-1.3A7 7 0 0 0 12 2z"/></svg>Hint</button>
-<button class="tool" id="restart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Restart</button>
-<button class="tool" id="howBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg>Rules</button>
 </div>
 <div class="talk"><svg id="mascot" viewBox="0 0 100 100" aria-hidden="true"><use href="#sh4"/></svg><p class="msg" id="msg" aria-live="polite">Tap for a paw, double-tap for a shiba.</p></div>
-<div class="rules">
-<p><svg viewBox="0 0 100 100"><use href="#sh1"/></svg>One shiba in every row, column and colour.</p>
-<p><svg viewBox="0 0 100 100"><use href="#sh8"/></svg>Shibas need space: none may touch, not even at the corners.</p>
-<p><svg viewBox="0 0 100 100"><use href="#paw"/></svg>Tap for a paw mark, double-tap for a shiba, tap again to clear. Drag to paw-mark several.</p>
-</div>
 </div>
 </main>
 </div>
 
+<div class="ov drawerOv" id="drawerOv" role="dialog" aria-modal="true" aria-label="Menu">
+<nav class="drawer">
+<div class="dhead"><h2>Menu</h2><button class="ico" id="sndBtn" aria-pressed="true" aria-label="Mute sound"><svg id="sndOn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg><svg id="sndOff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="m16 9 6 6M22 9l-6 6"/></svg></button><button class="ico" id="dClose" aria-label="Close menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+<button class="ditem" id="dPuzzles"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>New puzzle<small>Levels, daily puzzle, free play</small></span></button>
+<button class="ditem" id="restart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg><span>Restart this puzzle</span></button>
+<button class="ditem" id="howBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg><span>How to play</span></button>
+<button class="ditem" id="dStats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Your progress</span></button>
+<h3 class="dsec">Settings</h3>
+<label class="tog"><span>Hearts<small>Lose one for each wrong shiba. Off means no pressure.</small></span><input type="checkbox" id="optH"></label>
+<label class="tog"><span>Auto paws<small>Paw-mark the squares each shiba rules out.</small></span><input type="checkbox" id="optA"></label>
+<label class="tog"><span>Music<small>Calm background tunes.</small></span><input type="checkbox" id="optM"></label>
+<label class="tog"><span>Sound effects<small>Boops, paws and happy barks.</small></span><input type="checkbox" id="optS"></label>
+</nav>
+</div>
 <div class="ov" id="menuOv" role="dialog" aria-modal="true" aria-labelledby="menuT">
 <div class="sheet">
 <h2 id="menuT">Pick a puzzle</h2>
@@ -217,10 +240,6 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 320px;align-items:stretch;
 <div class="seg" id="segD" style="margin-top:6px"><button data-d="0">Easy</button><button data-d="1">Medium</button><button data-d="2">Hard</button></div>
 <button class="btn" id="goFree" style="width:100%;margin-top:8px">Start free play</button></div>
 <p class="stat" id="best"></p>
-<label class="tog"><span>Hearts<small>Lose one for each wrong shiba. Off means no pressure.</small></span><input type="checkbox" id="optH"></label>
-<label class="tog"><span>Auto paws<small>Paw-mark the squares each shiba rules out.</small></span><input type="checkbox" id="optA"></label>
-<label class="tog"><span>Music<small>Calm background tunes.</small></span><input type="checkbox" id="optM"></label>
-<label class="tog"><span>Sound effects<small>Boops, paws and happy barks.</small></span><input type="checkbox" id="optS"></label>
 <button class="btn" id="goStats">Your progress</button>
 <button class="btn" id="closeMenu">Keep playing</button>
 </div>
@@ -230,10 +249,10 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 320px;align-items:stretch;
 <div class="sheet">
 <h2 id="howT">How to play</h2>
 <div class="how">
-<p><svg viewBox="0 0 100 100"><use href="#sh1"/></svg>Place one shiba in every row, every column and every colour region.</p>
-<p><svg viewBox="0 0 100 100"><use href="#sh8"/></svg>Shibas like their space: two shibas can never touch, not even diagonally.</p>
-<p><svg viewBox="0 0 100 100"><use href="#paw"/></svg>Tap a square for a paw mark (a note that no shiba goes there) and double-tap it for a shiba. Tap a paw or a shiba again to clear it. Drag across squares to paw-mark many.</p>
-<p><svg viewBox="0 0 24 24"><use href="#heart"/></svg>Every puzzle has exactly one answer you can reach by logic, no guessing. With hearts on, a wrong shiba costs a heart.</p>
+<p><svg viewBox="0 0 100 100"><use href="#sh1"/></svg><span>One shiba in every <b>row</b>, <b>column</b> and <b>colour</b>.</span></p>
+<p><svg viewBox="0 0 100 100"><use href="#sh8"/></svg><span>Shibas can't touch, not even corner to corner.</span></p>
+<p><svg viewBox="0 0 100 100"><use href="#paw"/></svg><span><b>Tap</b> for a paw note. <b>Double-tap</b> for a shiba. Tap again to clear. Drag to paw many.</span></p>
+<p><svg viewBox="0 0 24 24"><use href="#heart"/></svg><span>Each puzzle has one answer, found by logic alone.</span></p>
 </div>
 <button class="btn hot" id="closeHow">Got it</button>
 </div>
@@ -656,7 +675,12 @@ function segSync(){
   const bt=P.best[pick.n+'-'+pick.d];
   $('best').textContent=`${P.wins} puzzle${P.wins===1?'':'s'} solved in all. `+(bt!=null?`Best ${pick.n}×${pick.n} ${DIFF[pick.d]}: ${fmt(bt)}.`:`No ${pick.n}×${pick.n} ${DIFF[pick.d]} solved yet.`);
 }
-$('menuBtn').onclick=()=>{play('click');menu()};$('winMenu').onclick=menu;
+function openDrawer(){$('optH').checked=O.hearts;$('optA').checked=O.auto;$('optM').checked=O.music;$('optS').checked=O.sfx;open('drawerOv')}
+$('menuBtn').onclick=()=>{play('click');openDrawer()};
+$('dClose').onclick=()=>{play('click');closeOv()};
+$('dPuzzles').onclick=()=>{play('click');menu()};
+$('dStats').onclick=()=>{play('click');stats()};
+$('drawerOv').onclick=e=>{if(e.target.id==='drawerOv')closeOv()};$('winMenu').onclick=menu;
 $('closeMenu').onclick=()=>{if(S)closeOv()};
 $('segN').onclick=e=>{const x=e.target.closest('button');if(x){pick.n=+x.dataset.n;segSync()}};
 $('segD').onclick=e=>{const x=e.target.closest('button');if(x){pick.d=+x.dataset.d;segSync()}};
