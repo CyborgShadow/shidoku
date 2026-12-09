@@ -197,11 +197,11 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 320px;align-items:stretch;
 <button class="tool" id="restart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Restart</button>
 <button class="tool" id="howBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg>Rules</button>
 </div>
-<div class="talk"><svg id="mascot" viewBox="0 0 100 100" aria-hidden="true"><use href="#sh4"/></svg><p class="msg" id="msg" aria-live="polite">Tap once for a paw mark, twice for a shiba.</p></div>
+<div class="talk"><svg id="mascot" viewBox="0 0 100 100" aria-hidden="true"><use href="#sh4"/></svg><p class="msg" id="msg" aria-live="polite">Tap for a paw, double-tap for a shiba.</p></div>
 <div class="rules">
 <p><svg viewBox="0 0 100 100"><use href="#sh1"/></svg>One shiba in every row, column and colour.</p>
 <p><svg viewBox="0 0 100 100"><use href="#sh8"/></svg>Shibas need space: none may touch, not even at the corners.</p>
-<p><svg viewBox="0 0 100 100"><use href="#paw"/></svg>Paw marks are your notes for squares that can't hold a shiba. Drag to mark several.</p>
+<p><svg viewBox="0 0 100 100"><use href="#paw"/></svg>Tap for a paw mark, double-tap for a shiba, tap again to clear. Drag to paw-mark several.</p>
 </div>
 </div>
 </main>
@@ -232,7 +232,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 320px;align-items:stretch;
 <div class="how">
 <p><svg viewBox="0 0 100 100"><use href="#sh1"/></svg>Place one shiba in every row, every column and every colour region.</p>
 <p><svg viewBox="0 0 100 100"><use href="#sh8"/></svg>Shibas like their space: two shibas can never touch, not even diagonally.</p>
-<p><svg viewBox="0 0 100 100"><use href="#paw"/></svg>Tap a square once for a paw mark (a note that no shiba goes there), twice for a shiba, three times to clear. Drag across squares to paw-mark many.</p>
+<p><svg viewBox="0 0 100 100"><use href="#paw"/></svg>Tap a square for a paw mark (a note that no shiba goes there) and double-tap it for a shiba. Tap a paw or a shiba again to clear it. Drag across squares to paw-mark many.</p>
 <p><svg viewBox="0 0 24 24"><use href="#heart"/></svg>Every puzzle has exactly one answer you can reach by logic, no guessing. With hearts on, a wrong shiba costs a heart.</p>
 </div>
 <button class="btn hot" id="closeHow">Got it</button>
@@ -519,7 +519,7 @@ function startPuzzle(kind,opt){
     else{n=opt.n;d=opt.d;seed=null}
     const p=generate(n,d,seed);
     S=Object.assign({kind,n,d,reg:p.reg,sol:p.sol,col:p.col,marks:new Array(n*n).fill(0),hearts:3,time:0,done:false,lost:false,relaxed:false,undo:[]},extra);
-    hl=[];say('Tap once for a paw mark, twice for a shiba.');render();save();
+    hl=[];say('Tap for a paw, double-tap for a shiba.');render();save();
   },20);
 }
 
@@ -561,8 +561,12 @@ function render(){
 }
 
 const push=()=>{S.undo.push(S.marks.slice());if(S.undo.length>400)S.undo.shift()};
+let lastTap={i:-1,t:0};
 function tap(i){
-  push();hl=[];const auto=S.marks[i]===0&&O.auto&&ruled()[i];const m=auto?2:(S.marks[i]+1)%3;S.marks[i]=m;const r=i/S.n|0;
+  const tn=performance.now(),dbl=lastTap.i===i&&tn-lastTap.t<450,cur=S.marks[i];lastTap={i,t:tn};
+  const m=cur===2?0:cur===1?(dbl?2:0):1;
+  if(!(cur===1&&dbl))push();if(m===2)lastTap={i:-1,t:0};
+  hl=[];S.marks[i]=m;const r=i/S.n|0;
   if(m===1)play('paw');else if(m===0)play('clear');
   if(m===2){lastNew=i;
     if(!isSol(i)&&O.hearts&&!S.relaxed){S.hearts--;play('wrong');react('bad');try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}
