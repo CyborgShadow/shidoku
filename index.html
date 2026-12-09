@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shidoku</title>
+<meta name="claude:search" content="Shidoku is an ad-free logic puzzle where you place cute shiba inu so every row, column and colour region has exactly one, and no two shibas touch, even diagonally. It is a placement puzzle in the same family as Star Battle and Queens. Every board is freshly generated with a single answer that can be reached by logic alone, with levels, a daily puzzle, hearts, paw marks, hints and undo, on bright candy-coloured boards.">
+<meta name="theme-color" content="#ffc93c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Shidoku">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a cozy, playful puzzle for one person, bright and gentle
+   IDEA a painted wooden dog park split into coloured lawns, one shiba napping in each
+   PICTURE the board itself: candy-coloured regions with thick borders, shiba tokens and paw marks
+   COLOUR sunflower ground, plum ink, hot pink accent, one lawn colour per shiba
+   TYPE Fredoka for the name and buttons, Nunito for text
+   LAYOUT phone: title, status, board, tools stacked; wide: board left, rules and tools right */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffc93c,#1c0f33);--ink:light-dark(#2a1442,#fff1e0);--soft:light-dark(#5b3f6e,#cdb9e4);
+--surf:light-dark(#fffaf2,#2c1a4d);--panel:light-dark(#fff6e6,#26163f);--line:light-dark(#2a1442,#ffc93c);
+--accent:#ff3d7f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Nunito,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.app{min-height:100%;max-width:1060px;margin:0 auto;padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));display:grid;grid-template-rows:auto 1fr;gap:10px}
+header{display:flex;align-items:center;gap:10px}
+.logo{width:48px;height:48px;flex:none}
+h1{font:600 clamp(30px,6vw,40px)/1.05 Fredoka,Nunito,sans-serif;letter-spacing:-.02em;margin:0;flex:1}
+.btn{border:0;border-radius:14px;min-height:44px;padding:0 16px;font:600 17px Fredoka,Nunito,sans-serif;background:var(--surf);box-shadow:0 3px 0 var(--line)}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
+.btn.hot{background:var(--accent);color:#fff}
+main{display:grid;gap:12px;justify-items:center;align-content:start;--s:min(calc(100vw - 32px),560px,max(280px,calc(100vh - 290px)));--s:min(calc(100vw - 32px),560px,max(280px,calc(100dvh - 290px)))}
+.col{display:grid;gap:10px;width:var(--s)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-weight:700;font-size:15px}
+.chip{background:var(--surf);border-radius:999px;padding:4px 12px;white-space:nowrap}
+.chip.k{background:var(--ink);color:var(--bg)}
+.hearts{display:flex;gap:2px;margin-left:auto}
+.hearts svg{width:22px;height:22px}
+.hearts .lost{opacity:.25;filter:grayscale(1)}
+.board{width:var(--s);height:var(--s);display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));grid-template-rows:repeat(var(--n),minmax(0,1fr));border:4px solid #2a1442;border-radius:16px;overflow:hidden;box-shadow:0 6px 0 var(--line);touch-action:none;user-select:none;-webkit-user-select:none;background:#2a1442}
+.cell{border:0;padding:8%;position:relative;display:grid;place-items:center;border-right:1px solid rgba(42,20,66,.22);border-bottom:1px solid rgba(42,20,66,.22)}
+.cell.tr{border-right:3px solid #2a1442}.cell.tb{border-bottom:3px solid #2a1442}
+.cell.er{border-right:0}.cell.eb{border-bottom:0}
+.cell>svg{width:100%;height:100%;display:block}
+.cell>svg.paw{width:52%;height:52%;opacity:.55}
+.cell .dot{width:22%;height:22%;border-radius:50%;background:#2a1442;opacity:.28}
+.cell.bad::after{content:"";position:absolute;inset:6%;border:3px solid #e5383b;border-radius:50%;background:rgba(229,56,59,.18)}
+.cell.bad>svg{animation:shake .35s}
+.cell.hl{box-shadow:inset 0 0 0 4px #fff,inset 0 0 0 7px var(--accent)}
+.cell.new>svg{animation:pop .28s ease-out}
+.cell.done>svg{animation:hop .6s ease-in-out both}
+@keyframes pop{0%{transform:scale(.4)}70%{transform:scale(1.12)}100%{transform:scale(1)}}
+@keyframes shake{25%{transform:translateX(-8%)}75%{transform:translateX(8%)}}
+@keyframes hop{50%{transform:translateY(-14%) scale(1.08)}}
+.tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.tool{border:0;border-radius:14px;min-height:48px;background:var(--surf);box-shadow:0 3px 0 var(--line);display:flex;align-items:center;justify-content:center;gap:6px;font:600 16px Fredoka,Nunito,sans-serif;padding:0 6px}
+.tool svg{width:20px;height:20px;flex:none}
+.tool[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.tool:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
+.msg{min-height:24px;font-weight:700;text-align:center;color:var(--soft);margin:0}
+.rules{background:var(--surf);border-radius:16px;padding:12px 14px;display:grid;gap:8px;box-shadow:0 3px 0 var(--line)}
+.rules p{margin:0;display:flex;gap:10px;align-items:center;font-weight:700;font-size:15px}
+.rules svg{width:30px;height:30px;flex:none}
+.side{display:grid;gap:12px;width:var(--s)}
+@media(min-width:860px){
+main{grid-template-columns:auto minmax(260px,340px);justify-content:center;align-items:start;gap:28px;--s:min(560px,max(300px,calc(100vh - 110px)));--s:min(560px,max(300px,calc(100dvh - 110px)))}
+.side{width:auto;padding-top:42px}
+.tools{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:859px){.rules{display:none}}
+.ov{position:fixed;inset:0;background:rgba(28,15,51,.55);display:none;place-items:center;padding:16px;z-index:5;overflow:auto}
+.ov.on{display:grid}
+.sheet{background:var(--panel);color:var(--ink);border:4px solid var(--line);border-radius:22px;box-shadow:0 8px 0 var(--line);padding:20px;width:min(460px,100%);display:grid;gap:14px}
+.sheet h2{font:600 28px/1.05 Fredoka,Nunito,sans-serif;margin:0;letter-spacing:-.02em}
+.sheet h3{font:700 15px Nunito,sans-serif;margin:0 0 6px;color:var(--soft)}
+.big{display:flex;align-items:center;gap:12px;text-align:left;border:0;border-radius:16px;background:var(--surf);box-shadow:0 3px 0 var(--line);padding:10px 14px;min-height:64px;width:100%}
+.big svg{width:44px;height:44px;flex:none}
+.big strong{display:block;font:600 19px Fredoka,Nunito,sans-serif}
+.big span{font-weight:700;font-size:14px;color:var(--soft)}
+.big.hot{background:var(--accent);color:#fff}.big.hot span{color:#ffe3ee}
+.seg{display:grid;grid-template-columns:repeat(var(--k,3),minmax(0,1fr));gap:6px}
+.seg button{border:2px solid var(--line);background:var(--surf);border-radius:12px;min-height:44px;font:600 16px/1.1 Fredoka,Nunito,sans-serif;padding:4px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tog{display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:700;min-height:44px}
+.tog input{width:24px;height:24px;accent-color:var(--accent);flex:none}
+.tog small{display:block;font-weight:400;color:var(--soft)}
+.stat{font-weight:700;color:var(--soft);margin:0}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row .btn{flex:1}
+.how{display:grid;gap:10px}.how p{margin:0;display:flex;gap:12px;align-items:center}.how svg{width:40px;height:40px;flex:none}
+.win{text-align:center;justify-items:center}
+.win .face{width:130px;height:130px;animation:bob 1.6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-8px) rotate(-4deg)}}
+.win .nums{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:6}
+.confetti svg{position:absolute;top:-60px;width:40px;height:40px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(calc(100vh + 120px)) rotate(540deg)}}
+@media(prefers-reduced-motion:reduce){.confetti{display:none}.win .face,.cell>svg{animation:none!important}}
+.sky{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0;color:light-dark(rgba(255,255,255,.55),rgba(255,241,224,.06))}
+.sky .pawf{color:inherit;opacity:.5}
+.drift{position:absolute;left:0;animation:drift linear infinite;will-change:transform}
+@keyframes drift{from{transform:translateX(-160px)}to{transform:translateX(calc(100vw + 40px))}}
+.app{position:relative;z-index:1}
+.ico{border:0;width:44px;height:44px;border-radius:14px;background:var(--surf);box-shadow:0 3px 0 var(--line);display:grid;place-items:center;flex:none;padding:0}
+.ico svg{width:22px;height:22px}
+.ico:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
+.talk{display:flex;align-items:center;gap:10px;min-height:56px}
+.talk>svg{width:52px;height:52px;flex:none}
+.talk .msg{flex:1;text-align:left;background:var(--surf);border-radius:16px;padding:8px 12px;position:relative;color:var(--ink);font-size:15px}
+.talk .msg::before{content:"";position:absolute;left:-7px;top:50%;margin-top:-7px;border:7px solid transparent;border-left:0;border-right-color:var(--surf)}
+.hop{animation:mhop .5s ease-out}.shake{animation:shake .4s}
+@keyframes mhop{40%{transform:translateY(-10px) rotate(-6deg)}}
+.prog{display:inline-flex;align-items:center;gap:6px}
+.prog i{display:inline-block;width:46px;height:8px;border-radius:9px;background:var(--thinbar,rgba(42,20,66,.15));overflow:hidden}
+.prog i b{display:block;height:100%;background:var(--accent);border-radius:9px;transition:width .3s}
+.cell>svg.wig{animation:wig .8s ease-in-out}
+@keyframes wig{20%{transform:rotate(-10deg)}45%{transform:rotate(9deg) translateY(-6%)}70%{transform:rotate(-4deg)}}
+.cell.done>svg{animation:hop .6s ease-in-out var(--dl,0s) 2 both}
+.burst{position:fixed;z-index:4;pointer-events:none;width:0;height:0}
+.burst svg{position:absolute;width:16px;height:16px;left:-8px;top:-8px;animation:fly .75s ease-out forwards}
+@keyframes fly{0%{transform:translate(0,0) scale(.4);opacity:1}100%{transform:translate(var(--x),var(--y)) scale(1);opacity:0}}
+.splash{text-align:center;justify-items:center}
+.splash .pack3{display:flex;justify-content:center;margin-top:-4px}
+.splash .pack3 svg{width:84px;height:84px;margin:0 -8px;animation:bob 2.4s ease-in-out infinite}
+.splash .pack3 svg:nth-child(2){width:108px;height:108px;animation-delay:-.8s;position:relative;z-index:1}
+.splash .pack3 svg:nth-child(3){animation-delay:-1.6s}
+.splash h2{font-size:44px}
+.splash .row{width:100%}
+.friends{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px;text-align:center;font-size:12px;font-weight:800;color:var(--soft)}
+.friends svg{width:100%;aspect-ratio:1;display:block}
+.unlock{font:600 18px Fredoka,Nunito,sans-serif;color:var(--accent);margin:0}
+@media(max-width:420px){.logo{width:40px;height:40px}h1{font-size:28px}.btn{padding:0 12px}.chips{gap:6px;font-size:14px}.chip{padding:4px 9px}.prog i{width:30px}.hearts svg{width:20px;height:20px}}
+@media(prefers-reduced-motion:reduce){.drift,.splash .pack3 svg,.hop,.shake,.cell>svg.wig{animation:none!important}}
+/* one-screen layout: the board takes all the room the controls leave */
+.app{height:100%;grid-template-rows:auto minmax(0,1fr)}
+main{min-height:0;display:flex;flex-direction:column;align-items:stretch;gap:8px}
+.col{width:auto;flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;align-items:stretch}
+.stage{flex:1;min-height:0;container-type:size;display:grid;place-items:center}
+.board{width:min(100cqw,100cqh);height:auto;aspect-ratio:1;box-shadow:none;border-width:3px}
+.side{width:auto}
+.talk{order:-1;min-height:0}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tile{background:var(--surf);border-radius:14px;padding:10px 12px}
+.tile b{display:block;font:600 28px/1.1 Fredoka,Nunito,sans-serif}
+.tile span{font-weight:700;font-size:13px;color:var(--soft)}
+.bt{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+.bt th,.bt td{padding:6px 8px;text-align:right;border-bottom:1px solid color-mix(in srgb,var(--ink) 15%,transparent);white-space:nowrap}
+.bt th:first-child,.bt td:first-child{text-align:left}
+.bt th{font-weight:800;color:var(--soft);font-size:13px}
+@media(max-width:859px){
+.app{padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));gap:8px}
+.logo{width:36px;height:36px}h1{font-size:26px}
+.btn{min-height:40px}.ico{width:40px;height:40px}
+.talk{gap:8px}.talk>svg{width:38px;height:38px}.talk .msg{padding:6px 10px;font-size:14px;line-height:1.3}
+.tool{min-height:46px}
+.board{border-radius:14px}
+}
+@media(min-width:860px){
+main{display:grid;grid-template-columns:minmax(0,1fr) 320px;align-items:stretch;justify-items:stretch;gap:28px}
+.col{justify-items:center}
+.col{height:calc(100vh - 110px);height:calc(100dvh - 110px);min-height:320px}
+.side{align-self:start;padding-top:42px}
+}
+</style>
+</head>
+<body>
+<svg id="defs" width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="paw" viewBox="0 0 100 100"><g fill="#2a1442"><ellipse cx="50" cy="66" rx="22" ry="18"/><ellipse cx="22" cy="42" rx="9" ry="12"/><ellipse cx="40" cy="26" rx="9" ry="12"/><ellipse cx="60" cy="26" rx="9" ry="12"/><ellipse cx="78" cy="42" rx="9" ry="12"/></g></symbol>
+<symbol id="heart" viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z" fill="#ff3d7f" stroke="#2a1442" stroke-width="1.6"/></symbol>
+
+</svg>
+<div class="sky" id="sky" aria-hidden="true"></div>
+<div class="app">
+<header>
+<svg class="logo" viewBox="0 0 100 100" aria-hidden="true"><use href="#sh1"/></svg>
+<h1>Shidoku</h1>
+<button class="ico" id="sndBtn" aria-pressed="true" aria-label="Mute sound"><svg id="sndOn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg><svg id="sndOff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="m16 9 6 6M22 9l-6 6"/></svg></button>
+<button class="btn hot" id="menuBtn">Puzzles</button>
+</header>
+<main>
+<div class="col">
+<div class="chips"><span class="chip k" id="mode">Level 1</span><span class="chip" id="time">0:00</span><span class="chip prog" id="prog"></span><span class="hearts" id="hearts"></span></div>
+<div class="stage"><div class="board" id="board" role="grid" aria-label="Puzzle board"></div></div>
+</div>
+<div class="side">
+<div class="tools">
+<button class="tool" id="undo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Undo</button>
+<button class="tool" id="hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V16h8v-1.3A7 7 0 0 0 12 2z"/></svg>Hint</button>
+<button class="tool" id="restart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Restart</button>
+<button class="tool" id="howBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg>Rules</button>
+</div>
+<div class="talk"><svg id="mascot" viewBox="0 0 100 100" aria-hidden="true"><use href="#sh4"/></svg><p class="msg" id="msg" aria-live="polite">Tap once for a paw mark, twice for a shiba.</p></div>
+<div class="rules">
+<p><svg viewBox="0 0 100 100"><use href="#sh1"/></svg>One shiba in every row, column and colour.</p>
+<p><svg viewBox="0 0 100 100"><use href="#sh8"/></svg>Shibas need space: none may touch, not even at the corners.</p>
+<p><svg viewBox="0 0 100 100"><use href="#paw"/></svg>Paw marks are your notes for squares that can't hold a shiba. Drag to mark several.</p>
+</div>
+</div>
+</main>
+</div>
+
+<div class="ov" id="menuOv" role="dialog" aria-modal="true" aria-labelledby="menuT">
+<div class="sheet">
+<h2 id="menuT">Pick a puzzle</h2>
+<button class="big hot" id="goLevel"><svg viewBox="0 0 100 100"><use href="#sh5"/></svg><div><strong id="lvlT">Level 1</strong><span id="lvlS">5×5 · Easy</span></div></button>
+<button class="big" id="goDaily"><svg viewBox="0 0 100 100"><use href="#sh7"/></svg><div><strong>Daily puzzle</strong><span id="dayS"></span></div></button>
+<div><h3>Free play</h3>
+<div class="seg" id="segN" style="--k:5"><button data-n="5">5×5</button><button data-n="6">6×6</button><button data-n="7">7×7</button><button data-n="8">8×8</button><button data-n="9">9×9</button></div>
+<div class="seg" id="segD" style="margin-top:6px"><button data-d="0">Easy</button><button data-d="1">Medium</button><button data-d="2">Hard</button></div>
+<button class="btn" id="goFree" style="width:100%;margin-top:8px">Start free play</button></div>
+<p class="stat" id="best"></p>
+<label class="tog"><span>Hearts<small>Lose one for each wrong shiba. Off means no pressure.</small></span><input type="checkbox" id="optH"></label>
+<label class="tog"><span>Auto paw dots<small>Dot the squares each shiba rules out.</small></span><input type="checkbox" id="optA"></label>
+<label class="tog"><span>Music<small>Calm background tunes.</small></span><input type="checkbox" id="optM"></label>
+<label class="tog"><span>Sound effects<small>Boops, paws and happy barks.</small></span><input type="checkbox" id="optS"></label>
+<button class="btn" id="goStats">Your progress</button>
+<button class="btn" id="closeMenu">Keep playing</button>
+</div>
+</div>
+
+<div class="ov" id="howOv" role="dialog" aria-modal="true" aria-labelledby="howT">
+<div class="sheet">
+<h2 id="howT">How to play</h2>
+<div class="how">
+<p><svg viewBox="0 0 100 100"><use href="#sh1"/></svg>Place one shiba in every row, every column and every colour region.</p>
+<p><svg viewBox="0 0 100 100"><use href="#sh8"/></svg>Shibas like their space: two shibas can never touch, not even diagonally.</p>
+<p><svg viewBox="0 0 100 100"><use href="#paw"/></svg>Tap a square once for a paw mark (a note that no shiba goes there), twice for a shiba, three times to clear. Drag across squares to paw-mark many.</p>
+<p><svg viewBox="0 0 24 24"><use href="#heart"/></svg>Every puzzle has exactly one answer you can reach by logic, no guessing. With hearts on, a wrong shiba costs a heart.</p>
+</div>
+<button class="btn hot" id="closeHow">Got it</button>
+</div>
+</div>
+
+<div class="ov" id="winOv" role="dialog" aria-modal="true" aria-labelledby="winT">
+<div class="sheet win">
+<svg class="face" viewBox="0 0 100 100" aria-hidden="true"><use href="#sh7"/></svg>
+<h2 id="winT">Puzzle solved!</h2>
+<div class="nums" id="winNums"></div>
+<p class="stat" id="winBest"></p><p class="unlock" id="unlock" hidden></p>
+<button class="btn hot" id="next">Next level</button>
+<button class="btn" id="winMenu">More puzzles</button>
+</div>
+</div>
+
+<div class="ov" id="lostOv" role="dialog" aria-modal="true" aria-labelledby="lostT">
+<div class="sheet win">
+<svg class="face" viewBox="0 0 100 100" aria-hidden="true" style="animation:none"><use href="#sh6"/></svg>
+<h2 id="lostT">Out of hearts</h2>
+<p class="stat">That's okay. Nori needs a nap too.</p>
+<button class="btn hot" id="retry">Try again</button>
+<button class="btn" id="keep">Keep going without hearts</button>
+</div>
+</div>
+<div class="ov on" id="startOv" role="dialog" aria-modal="true" aria-labelledby="startT">
+<div class="sheet splash">
+<div class="pack3" aria-hidden="true"><svg viewBox="0 0 100 100"><use href="#sh2"/></svg><svg viewBox="0 0 100 100"><use href="#sh1"/></svg><svg viewBox="0 0 100 100"><use href="#sh4"/></svg></div>
+<h2 id="startT">Shidoku</h2>
+<p class="stat">A cozy shiba puzzle. Give every pup its own spot.</p>
+<button class="btn hot" id="play" style="width:100%;min-height:56px;font-size:20px">Play</button>
+<div class="row"><button class="btn" id="spMusic" aria-pressed="true">Music on</button><button class="btn" id="spSfx" aria-pressed="true">Sounds on</button></div>
+</div>
+</div>
+<div class="ov" id="statsOv" role="dialog" aria-modal="true" aria-labelledby="statsT">
+<div class="sheet">
+<h2 id="statsT">Your progress</h2>
+<div class="tiles" id="tiles"></div>
+<div><h3>Best times</h3><div class="scroll"><table class="bt" id="bestT"></table></div></div>
+<div><h3>Shiba friends</h3><p class="stat" style="font-weight:400;margin:0 0 6px">How many puzzles each pup has helped solve.</p><div class="friends" id="friends"></div></div>
+<p class="stat" style="font-weight:400">Progress is saved only in this browser on this device. No account, no cookies sent anywhere, nothing about you is collected.</p>
+<div class="row"><button class="btn" id="reset">Reset progress</button><button class="btn hot" id="statsClose">Back to puzzle</button></div>
+</div>
+</div>
+<div class="confetti" id="conf"></div>
+<script>
+{
+/*ENGINE*/
+const mulberry=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+let R=Math.random;
+const ri=k=>Math.floor(R()*k);
+const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=ri(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const range=k=>[...Array(k).keys()];
+function nb4(n,i){const r=i/n|0,c=i%n,o=[];if(r)o.push(i-n);if(r<n-1)o.push(i+n);if(c)o.push(i-1);if(c<n-1)o.push(i+1);return o}
+function nb8(n,i){const r=i/n|0,c=i%n,o=[];for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){if(!dr&&!dc)continue;const y=r+dr,x=c+dc;if(y>=0&&y<n&&x>=0&&x<n)o.push(y*n+x)}return o}
+// 1. hidden answer: one shiba per row and column, none touching diagonally
+function placePerm(n){const p=[],used=[];const rec=r=>{if(r===n)return true;for(const c of shuf(range(n))){if(used[c]||(r&&Math.abs(p[r-1]-c)<=1))continue;used[c]=1;p[r]=c;if(rec(r+1))return true;used[c]=0}return false};rec(0);return p}
+// 2. grow one colour region from each shiba by weighted random flood fill
+function growRegions(n,p){
+  const reg=new Array(n*n).fill(-1),w=range(n).map(()=>0.25+R()*2);
+  for(let r=0;r<n;r++)reg[r*n+p[r]]=r;
+  let left=n*n-n;
+  while(left){const cand=[];let tot=0;
+    for(let i=0;i<n*n;i++)if(reg[i]<0)for(const j of nb4(n,i))if(reg[j]>=0){cand.push([i,reg[j]]);tot+=w[reg[j]]}
+    let x=R()*tot,k=0;for(;k<cand.length-1;k++){x-=w[cand[k][1]];if(x<=0)break}
+    reg[cand[k][0]]=cand[k][1];left--}
+  return reg;
+}
+// exact solver: row by row backtracking, returns up to `limit` solutions
+function solveAll(n,reg,limit){const uc=[],ug=[],p=[],out=[];
+  const rec=r=>{if(r===n){out.push(p.slice());return out.length>=limit}
+    for(let c=0;c<n;c++){const g=reg[r*n+c];if(uc[c]||ug[g]||(r&&Math.abs(p[r-1]-c)<=1))continue;uc[c]=ug[g]=1;p[r]=c;if(rec(r+1))return true;uc[c]=ug[g]=0}return false};
+  rec(0);return out}
+function connected(n,reg,g){const cells=range(n*n).filter(i=>reg[i]===g);if(!cells.length)return false;const seen=new Set([cells[0]]),q=[cells[0]];while(q.length){const i=q.pop();for(const j of nb4(n,i))if(reg[j]===g&&!seen.has(j)){seen.add(j);q.push(j)}}return seen.size===cells.length}
+// 3. repair: while a second answer exists, hand one of its cells to a neighbouring colour so it breaks
+function makeUnique(n,p,reg){
+  for(let it=0;it<300;it++){
+    const s=solveAll(n,reg,2);if(s.length===1)return true;
+    const alt=s.find(q=>q.some((c,r)=>c!==p[r]));
+    let moved=false;
+    for(const i of shuf(alt.map((c,r)=>r*n+c).filter(i=>p[i/n|0]!==i%n))){
+      const g=reg[i];
+      for(const h of shuf([...new Set(nb4(n,i).map(j=>reg[j]))].filter(h=>h!==g))){reg[i]=h;if(connected(n,reg,g)){moved=true;break}reg[i]=g}
+      if(moved)break}
+    if(!moved)return false}
+  return false}
+// human-style reasoning, one deduction at a time. st: 1 open, 0 ruled out, 2 shiba
+function units(n,reg){const U=[];for(let r=0;r<n;r++)U.push({k:'row',c:range(n).map(c=>r*n+c)});for(let c=0;c<n;c++)U.push({k:'col',c:range(n).map(r=>r*n+c)});for(let g=0;g<n;g++)U.push({k:'reg',g,c:range(n*n).filter(i=>reg[i]===g)});return U}
+function placeOn(n,reg,st,i){st[i]=2;const r=i/n|0,c=i%n;for(let j=0;j<n*n;j++)if(st[j]===1&&((j/n|0)===r||j%n===c||reg[j]===reg[i]))st[j]=0;for(const j of nb8(n,i))if(st[j]===1)st[j]=0}
+function dead(n,U,st){return U.some(u=>!u.c.some(i=>st[i]))}
+function combos(arr,k){const out=[];const rec=(s,acc)=>{if(acc.length===k){out.push(acc.slice());return}for(let i=s;i<arr.length;i++){acc.push(arr[i]);rec(i+1,acc);acc.pop()}};rec(0,[]);return out}
+function step(n,reg,st,level,U){
+  U=U||units(n,reg);
+  const open=u=>u.c.filter(i=>st[i]===1),done=u=>u.c.some(i=>st[i]===2);
+  // singles
+  for(const u of U)if(!done(u)){const o=open(u);if(o.length===1)return{t:'place',i:o[0],why:u.k}}
+  // confinement and sets of k lines vs k colours
+  const regs=U.filter(u=>u.k==='reg'&&!done(u)),lines=['row','col'];
+  const maxK=level>=1?3:1;
+  for(let k=1;k<=maxK;k++)for(const L of lines){
+    const lineOf=i=>L==='row'?(i/n|0):i%n;
+    for(const set of combos(regs,k)){const ls=new Set();set.forEach(u=>open(u).forEach(i=>ls.add(lineOf(i))));
+      if(ls.size===k){const gs=new Set(set.map(u=>u.g)),el=range(n*n).filter(i=>st[i]===1&&ls.has(lineOf(i))&&!gs.has(reg[i]));if(el.length)return{t:'elim',cells:el,why:k===1?'regLine':'regLines',k,L}}}
+    const lu=U.filter(u=>u.k===L&&!done(u));
+    for(const set of combos(lu,k)){const gs=new Set();set.forEach(u=>open(u).forEach(i=>gs.add(reg[i])));
+      if(gs.size===k){const ins=new Set(set.flatMap(u=>u.c)),el=range(n*n).filter(i=>st[i]===1&&gs.has(reg[i])&&!ins.has(i));if(el.length)return{t:'elim',cells:el,why:k===1?'lineReg':'linesReg',k,L}}}
+  }
+  if(level>=2)for(let i=0;i<n*n;i++)if(st[i]===1){const t=st.slice();placeOn(n,reg,t,i);if(dead(n,U,t))return{t:'elim',cells:[i],why:'look'}}
+  return null}
+function logicSolve(n,reg,level){const st=new Array(n*n).fill(1),U=units(n,reg);
+  for(let g=0;g<400;g++){if(st.filter(v=>v===2).length===n)return true;const s=step(n,reg,st,level,U);if(!s)return false;if(s.t==='place')placeOn(n,reg,st,s.i);else s.cells.forEach(i=>st[i]=0)}return false}
+function grade(n,reg){for(let l=0;l<3;l++)if(logicSolve(n,reg,l))return l;return 3}
+// build a puzzle; diff 0 easy, 1 medium, 2 hard
+function generate(n,diff,seed){
+  R=seed==null?Math.random:mulberry(seed);
+  let best=null;
+  for(let a=0;a<60;a++){
+    const p=placePerm(n),reg=growRegions(n,p);
+    if(!makeUnique(n,p,reg))continue;
+    const g=grade(n,reg);if(g>2)continue;
+    const pz={n,reg,sol:p,grade:g};
+    if(g===diff){best=pz;break}
+    if(!best||Math.abs(g-diff)<Math.abs(best.grade-diff))best=pz;
+  }
+  // shuffle which shiba/colour each region gets
+  best.col=shuf(range(9)).slice(0,n);
+  R=Math.random;return best}
+/*END*/
+const SH=[
+ {n:'Mochi',bg:'#ff4f8b',coat:'red',eye:'happy',tongue:1},
+ {n:'Kuro',bg:'#ff8a00',coat:'black',eye:'dot',acc:'bandana'},
+ {n:'Sunny',bg:'#ffd000',coat:'red',eye:'shades'},
+ {n:'Hana',bg:'#8ac926',coat:'cream',eye:'dot',acc:'flower'},
+ {n:'Pip',bg:'#00b4a6',coat:'sesame',eye:'happy',acc:'hat'},
+ {n:'Nori',bg:'#3ab0ff',coat:'red',eye:'sleepy',acc:'bell'},
+ {n:'Kiki',bg:'#4f46e5',coat:'cream',eye:'sparkle',acc:'crown'},
+ {n:'Bean',bg:'#a855f7',coat:'black',eye:'wink',acc:'bow',tongue:1},
+ {n:'Yuzu',bg:'#e5383b',coat:'sesame',eye:'dot',acc:'leaf',tongue:1}
+];
+const COAT={red:['#ea8a3b','#fff4e3','#ffb4a2'],black:['#3a2e2a','#fbe3c2','#f0c39c'],cream:['#f4dbab','#fffbf3','#ffc2b0'],sesame:['#c9773e','#fff1dc','#ffb4a2']};
+const DK='#2a1712';
+function eyeSVG(t,x,y){
+  if(t==='dot')return `<circle cx="${x}" cy="${y}" r="4.3" fill="${DK}"/><circle cx="${x+1.5}" cy="${y-1.6}" r="1.5" fill="#fff"/>`;
+  if(t==='sparkle')return `<circle cx="${x}" cy="${y}" r="5.4" fill="${DK}"/><circle cx="${x+1.7}" cy="${y-1.9}" r="1.9" fill="#fff"/><circle cx="${x-1.6}" cy="${y+1.8}" r="1" fill="#fff"/>`;
+  if(t==='sleepy')return `<path d="M${x-5} ${y} Q${x} ${y+4.5} ${x+5} ${y}" stroke="${DK}" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+  return `<path d="M${x-5} ${y+1.5} Q${x} ${y-5.5} ${x+5} ${y+1.5}" stroke="${DK}" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+}
+function shiba(s,k){
+  const [coat,mask,ear]=COAT[s.coat];let o=`<symbol id="sh${k}" viewBox="0 0 100 100">`;
+  o+=`<circle cx="50" cy="52" r="47" fill="${s.bg}"/><ellipse cx="50" cy="90" rx="30" ry="5" fill="#000" opacity=".12"/>`;
+  o+=`<g stroke="${coat}" stroke-width="5" stroke-linejoin="round" fill="${coat}"><path d="M22 44 L26 13 L47 31Z"/><path d="M78 44 L74 13 L53 31Z"/></g>`;
+  o+=`<path d="M28 36 L29.5 21 L40 31Z M72 36 L70.5 21 L60 31Z" fill="${ear}"/>`;
+  o+=`<ellipse cx="50" cy="57" rx="35" ry="29" fill="${coat}"/>`;
+  if(s.coat==='sesame')o+=`<path d="M34 34 Q50 24 66 34 Q58 40 50 36 Q42 40 34 34Z" fill="#8c4a22" opacity=".55"/>`;
+  o+=`<path d="M22 63 Q28 50 40 54 Q50 59 60 54 Q72 50 78 63 Q74 84 50 86 Q26 84 22 63Z" fill="${mask}"/>`;
+  o+=`<circle cx="38" cy="42.5" r="3.2" fill="${mask}"/><circle cx="62" cy="42.5" r="3.2" fill="${mask}"/>`;
+  if(s.coat==='black'&&s.eye!=='shades')o+=`<circle cx="39" cy="52" r="7" fill="${mask}"/><circle cx="61" cy="52" r="7" fill="${mask}"/>`;
+  o+=`<ellipse cx="29" cy="66" rx="5.5" ry="3.4" fill="#ff7f9c" opacity=".55"/><ellipse cx="71" cy="66" rx="5.5" ry="3.4" fill="#ff7f9c" opacity=".55"/>`;
+  if(s.eye==='shades')o+=`<g fill="#1b1730"><rect x="28" y="46" width="19" height="12" rx="5"/><rect x="53" y="46" width="19" height="12" rx="5"/><rect x="45" y="49" width="10" height="3" rx="1.5"/></g><path d="M31 49 L36 49 M56 49 L61 49" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".7"/>`;
+  else if(s.eye==='wink')o+=eyeSVG('dot',39,52)+eyeSVG('happy',61,52);
+  else o+=eyeSVG(s.eye,39,52)+eyeSVG(s.eye,61,52);
+  if(s.tongue)o+=`<path d="M46 68 Q50 79 54 68Z" fill="#ff6f8e"/>`;
+  o+=`<ellipse cx="50" cy="62" rx="4.8" ry="3.4" fill="${DK}"/><path d="M43.5 67 Q47 70.5 50 67 Q53 70.5 56.5 67" stroke="${DK}" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+  const a=s.acc;
+  if(a==='bandana')o+=`<path d="M27 79 Q50 91 73 79 L63 93 Q50 99 37 93Z" fill="#3a86ff"/><circle cx="44" cy="90" r="1.6" fill="#fff"/><circle cx="55" cy="91" r="1.6" fill="#fff"/><circle cx="50" cy="95" r="1.4" fill="#fff"/>`;
+  if(a==='flower'){o+=`<g transform="translate(25 27)">`;for(let p=0;p<5;p++){const t=p*1.2566;o+=`<circle cx="${(6*Math.cos(t)).toFixed(1)}" cy="${(6*Math.sin(t)).toFixed(1)}" r="5" fill="#ff7eb6"/>`}o+=`<circle r="3.6" fill="#ffd23f"/></g>`}
+  if(a==='hat')o+=`<path d="M39 29 L50 3 L61 29Z" fill="#ffd23f"/><path d="M44 17 L56 17 M41.5 23 L58.5 23" stroke="#ff4f8b" stroke-width="3"/><circle cx="50" cy="4.5" r="4.5" fill="#fff"/>`;
+  if(a==='bell')o+=`<path d="M28 80 Q50 93 72 80" stroke="#e5383b" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="50" cy="89" r="5.5" fill="#ffd23f" stroke="#c98f00" stroke-width="1.5"/><path d="M47 90 h6" stroke="#c98f00" stroke-width="1.5"/>`;
+  if(a==='crown')o+=`<path d="M36 30 L37 13 L44 21 L50 9 L56 21 L63 13 L64 30Z" fill="#ffd23f" stroke="#d99a00" stroke-width="2" stroke-linejoin="round"/><circle cx="50" cy="24" r="2.6" fill="#ff3d7f"/><circle cx="42" cy="26" r="1.8" fill="#3ab0ff"/><circle cx="58" cy="26" r="1.8" fill="#3ab0ff"/>`;
+  if(a==='bow')o+=`<g transform="translate(72 22) rotate(18)"><path d="M0 0 L-10 -7 L-10 7Z M0 0 L10 -7 L10 7Z" fill="#ff4f8b" stroke="#d81b60" stroke-width="1.5" stroke-linejoin="round"/><circle r="3" fill="#d81b60"/></g>`;
+  if(a==='leaf')o+=`<path d="M50 31 Q38 18 50 5 Q62 18 50 31Z" fill="#57cc99" stroke="#2d9c6a" stroke-width="1.5"/><path d="M50 29 V10" stroke="#2d9c6a" stroke-width="1.5"/>`;
+  return o+'</symbol>';
+}
+const LAWN=['#ff9cc6','#ffb35c','#ffe45c','#b5e86a','#6fded1','#8fd0ff','#a9adff','#d4a3ff','#ff8a80'];
+const DIFF=['Easy','Medium','Hard'];
+const $=id=>document.getElementById(id);
+$('defs').insertAdjacentHTML('beforeend',SH.map((s,k)=>shiba(s,k+1)).join(''));
+/* ---- Sound: everything is synthesised live with Web Audio, no files ---- */
+const AU={ctx:null,timer:null,next:0,step:0,walk:4};
+const mf=m=>440*2**((m-69)/12);
+function audioInit(){
+  if(AU.ctx)return;const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
+  try{
+    const c=AU.ctx=new C(),out=c.createDynamicsCompressor();out.connect(c.destination);AU.out=out;
+    const len=Math.floor(c.sampleRate*3),buf=c.createBuffer(2,len,c.sampleRate);
+    for(let ch=0;ch<2;ch++){const d=buf.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len)**3}
+    const rev=c.createConvolver();rev.buffer=buf;const rg=c.createGain();rg.gain.value=.5;rev.connect(rg);rg.connect(out);
+    AU.mus=c.createGain();AU.mus.gain.value=O.music?.5:0;AU.mus.connect(out);AU.mus.connect(rev);
+    AU.sfx=c.createGain();AU.sfx.gain.value=O.sfx?.7:0;AU.sfx.connect(out);const ss=c.createGain();ss.gain.value=.35;AU.sfx.connect(ss);ss.connect(rev);
+    AU.dl=c.createDelay(2);AU.dl.delayTime.value=60/66*.75;const fb=c.createGain();fb.gain.value=.35;const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1800;
+    AU.dl.connect(lp);lp.connect(fb);fb.connect(AU.dl);lp.connect(AU.mus);
+    const nb=c.createBuffer(1,c.sampleRate*.1,c.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;AU.noise=nb;
+  }catch(e){AU.ctx=null}
+}
+function tone(f,t,d,o={}){
+  const c=AU.ctx;if(!c)return;const os=c.createOscillator(),g=c.createGain();
+  os.type=o.type||'sine';os.frequency.setValueAtTime(o.from||f,t);if(o.from)os.frequency.exponentialRampToValueAtTime(f,t+(o.glide||.06));if(o.to)os.frequency.exponentialRampToValueAtTime(o.to,t+d*.8);
+  const a=o.a??.008,v=o.v??.3;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+  let last=g;if(o.lp){const fl=c.createBiquadFilter();fl.type=o.bp?'bandpass':'lowpass';fl.frequency.value=o.lp;if(o.q)fl.Q.value=o.q;g.connect(fl);last=fl}
+  os.connect(g);last.connect(o.out||AU.sfx);if(o.echo)last.connect(AU.dl);os.start(t);os.stop(t+d+.05);
+}
+function tick(freq,v){const c=AU.ctx;if(!c)return;const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain(),t=c.currentTime;s.buffer=AU.noise;f.type='bandpass';f.frequency.value=freq;f.Q.value=4;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+.06);s.connect(f);f.connect(g);g.connect(AU.sfx);s.start(t);s.stop(t+.08)}
+const now=()=>AU.ctx?AU.ctx.currentTime+.01:0;
+const PENTA=[60,62,64,67,69,72,74,76,79,81];
+const sfx={
+  paw(){tick(2600+Math.random()*900,.5);tone(1300+Math.random()*200,now(),.05,{v:.04})},
+  clear(){tone(420,now(),.1,{type:'triangle',from:560,v:.12})},
+  place(r){const t=now(),m=PENTA[(r||0)%PENTA.length]+12;tone(mf(m),t,.4,{from:mf(m)*.7,v:.32});tone(mf(m+12),t,.18,{type:'triangle',v:.05})},
+  wrong(){const t=now();tone(330,t,.25,{type:'triangle',to:262,v:.22});tone(247,t+.15,.4,{type:'triangle',to:196,v:.2})},
+  hint(){const t=now();[76,79,84,88].forEach((m,k)=>tone(mf(m),t+k*.07,.6,{v:.1}))},
+  click(){tone(mf(84),now(),.07,{type:'triangle',v:.06})},
+  arf(t){[0,.2].forEach(dt=>tone(560,t+dt,.13,{type:'sawtooth',from:380,glide:.04,to:430,v:.12,lp:1300,bp:1,q:3}))},
+  win(){const t=now();[60,64,67,72,76,79,84].forEach((m,k)=>tone(mf(m),t+k*.09,.9,{v:.14,echo:1}));[60,64,67,72].forEach(m=>tone(mf(m),t+.7,2.2,{type:'triangle',a:.05,v:.07}));sfx.arf(t+1.3)},
+  lose(){const t=now();[67,64,60,55].forEach((m,k)=>tone(mf(m),t+k*.2,.5,{type:'triangle',v:.13}))},
+  level(){const t=now();[72,76,79,84].forEach((m,k)=>tone(mf(m),t+k*.12,.7,{v:.12}))}
+};
+function play(name,arg){if(!O.sfx)return;audioInit();if(!AU.ctx)return;if(AU.ctx.state!=='running')AU.ctx.resume();try{sfx[name](arg)}catch(e){}}
+// gentle lo-fi loop: Fmaj7 Em7 Dm7 Cmaj7, then Am7 Fmaj7 G6 Cmaj7, soft pads, walking bass, a wandering pentatonic bell
+const PROG=[[[53,57,60,64],[52,55,59,62],[50,53,57,60],[48,52,55,59]],[[45,48,52,55],[41,45,48,52],[43,47,50,52],[48,52,55,59]]];
+const BEAT=60/66;
+function musicStep(s,t){
+  const bar=s>>3,e=s&7,ch=PROG[(bar>>2)&1][bar%4];
+  if(e===0){ch.forEach((m,k)=>tone(mf(m),t+k*.03,BEAT*4+1.2,{type:'triangle',a:.9,v:.035,lp:900,out:AU.mus}));tone(mf(ch[0]-12),t,BEAT*1.8,{a:.04,v:.13,out:AU.mus})}
+  if(e===4)tone(mf(ch[0]-5),t,BEAT*1.8,{a:.04,v:.1,out:AU.mus});
+  const quiet=bar%8===7,p=quiet?.12:(e%2?.22:.45);
+  if(Math.random()<p){
+    AU.walk=Math.max(0,Math.min(PENTA.length-1,AU.walk+Math.floor(Math.random()*5)-2));
+    const m=PENTA[AU.walk];tone(mf(m),t,BEAT*1.6,{v:.07,out:AU.mus,echo:1});tone(mf(m+12),t,BEAT*.6,{v:.012,out:AU.mus});
+  }
+}
+function musicOn(){
+  audioInit();if(!AU.ctx||AU.timer)return;if(AU.ctx.state!=='running')AU.ctx.resume();
+  AU.next=AU.ctx.currentTime+.15;
+  AU.timer=setInterval(()=>{if(!AU.ctx||AU.ctx.state!=='running')return;while(AU.next<AU.ctx.currentTime+.4){musicStep(AU.step,AU.next);AU.next+=BEAT/2;AU.step++}},100);
+}
+function musicOff(){clearInterval(AU.timer);AU.timer=null}
+function stats(){
+  const fr=P.friends||[],dl=Object.keys(P.daily||{}).length;
+  $('tiles').innerHTML=[[P.level-1,'levels cleared'],[P.wins,'puzzles solved'],[P.streak||0,'day daily streak'],[dl,'daily puzzles done']].map(([v,l])=>`<div class="tile"><b>${v}</b><span>${l}</span></div>`).join('');
+  $('bestT').innerHTML='<tr><th>Board</th>'+DIFF.map(d=>`<th>${d}</th>`).join('')+'</tr>'+[5,6,7,8,9].map(n=>`<tr><td>${n}×${n}</td>`+[0,1,2].map(d=>{const b=P.best[n+'-'+d];return `<td>${b!=null?fmt(b):'–'}</td>`}).join('')+'</tr>').join('');
+  $('friends').innerHTML=SH.map((s2,k)=>`<div><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#sh${k+1}"/></svg>${s2.n}<br>${fr[k]||0}</div>`).join('');
+  $('reset').textContent='Reset progress';$('reset').dataset.arm='';open('statsOv');
+}
+$('goStats').onclick=()=>{play('click');stats()};
+$('statsClose').onclick=()=>{play('click');closeOv()};
+$('reset').onclick=e=>{const b=e.currentTarget;if(!b.dataset.arm){b.dataset.arm='1';b.textContent='Tap again to erase everything';return}
+  P={level:1,daily:{},best:{},wins:0,seenHow:true,friends:[0,0,0,0,0,0,0,0,0],streak:0};save();stats();say('Progress reset. Fresh start!')};
+function setMix(){if(!AU.ctx)return;const t=AU.ctx.currentTime;AU.mus.gain.setTargetAtTime(O.music?.5:0,t,.3);AU.sfx.gain.setTargetAtTime(O.sfx?.7:0,t,.05);if(O.music)musicOn();else setTimeout(()=>{if(!O.music)musicOff()},900);syncSound()}
+function syncSound(){const on=O.music||O.sfx;$('sndBtn').setAttribute('aria-pressed',on);$('sndBtn').setAttribute('aria-label',on?'Mute sound':'Turn sound on');$('sndOn').style.display=on?'':'none';$('sndOff').style.display=on?'none':''}
+document.addEventListener('visibilitychange',()=>{if(!AU.ctx)return;if(document.hidden)AU.ctx.suspend();else{AU.ctx.resume();AU.next=Math.max(AU.next,AU.ctx.currentTime+.1)}});
+document.addEventListener('pointerdown',()=>{audioInit();if(O.music)musicOn()},{once:true});
+
+/* ---- Life: mascot reactions, sparkles, idle wiggles, drifting sky ---- */
+const MOOD={idle:4,good:1,bad:6,hint:7,win:8,think:5};
+function react(k){const m=$('mascot');m.querySelector('use').setAttribute('href','#sh'+MOOD[k]);m.classList.remove('hop','shake');void m.offsetWidth;m.classList.add(k==='bad'?'shake':'hop')}
+function burst(i,kind){
+  const c=$('board').children[i];if(!c||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const r=c.getBoundingClientRect(),d=document.createElement('div');d.className='burst';d.style.left=r.left+r.width/2+'px';d.style.top=r.top+r.height/2+'px';
+  d.innerHTML=Array.from({length:6},(_,k)=>{const a=k/6*6.283+Math.random()*.5,dist=r.width*(.6+Math.random()*.4);return `<svg viewBox="0 0 24 24" style="--x:${(Math.cos(a)*dist).toFixed(0)}px;--y:${(Math.sin(a)*dist-r.width*.3).toFixed(0)}px"><use href="#${kind}"/></svg>`}).join('');
+  document.body.appendChild(d);setTimeout(()=>d.remove(),800);
+}
+setInterval(()=>{if(document.hidden||!S||S.done)return;const cs=[...$('board').querySelectorAll('.cell>svg:not(.paw)')];if(!cs.length)return;const s=cs[Math.floor(Math.random()*cs.length)];s.classList.add('wig');setTimeout(()=>s.classList.remove('wig'),900)},3500);
+$('sky').innerHTML=Array.from({length:6},(_,k)=>{const y=6+k*13+Math.random()*6,sz=k%2?60:110,dur=70+Math.random()*60,dl=-Math.random()*dur;return false?`<svg class="drift pawf" viewBox="0 0 100 100" style="top:${y}%;width:${sz*.5}px;animation-duration:${dur}s;animation-delay:${dl}s"><use href="#paw"/></svg>`:`<svg class="drift" viewBox="0 0 120 60" style="top:${y}%;width:${sz}px;animation-duration:${dur}s;animation-delay:${dl}s"><path d="M20 50 Q0 50 6 36 Q4 22 22 24 Q28 6 50 12 Q66 0 80 16 Q104 12 104 32 Q120 38 108 50Z" fill="currentColor"/></svg>`}).join('');
+
+const fmt=t=>{t=Math.floor(t);const h=Math.floor(t/3600),m=Math.floor(t/60)%60,s=String(t%60).padStart(2,'0');return h?`${h}:${String(m).padStart(2,'0')}:${s}`:`${m}:${s}`};
+const today=()=>{const d=new Date();return{key:`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,seed:d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate(),label:d.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}};
+const levelCfg=L=>({n:L<=3?5:L<=10?6:L<=22?7:L<=40?8:9,d:(L-1)%3});
+
+let S=null,O={hearts:true,auto:true,music:true,sfx:true},P={level:1,daily:{},best:{},wins:0,seenHow:false},drag=null,hl=[],lastNew=-1,pick={n:6,d:0};
+const save=()=>{try{localStorage.setItem('shidoku.v2',JSON.stringify({S,O,P}))}catch(e){}};
+const say=t=>{$('msg').textContent=t};
+const onOv=()=>document.querySelector('.ov.on');
+const closeOv=()=>document.querySelectorAll('.ov').forEach(o=>o.classList.remove('on'));
+const open=id=>{closeOv();$(id).classList.add('on')};
+const isSol=i=>S.sol[i/S.n|0]===i%S.n;
+
+function startPuzzle(kind,opt){
+  closeOv();say('Fetching shibas…');
+  setTimeout(()=>{
+    let n,d,seed,extra={};
+    if(kind==='level'){({n,d}=levelCfg(opt));seed=1000+opt*7919;extra.L=opt}
+    else if(kind==='daily'){const t=today();n=7;d=1;seed=t.seed;extra.day=t.key}
+    else{n=opt.n;d=opt.d;seed=null}
+    const p=generate(n,d,seed);
+    S=Object.assign({kind,n,d,reg:p.reg,sol:p.sol,col:p.col,marks:new Array(n*n).fill(0),hearts:3,time:0,done:false,lost:false,relaxed:false,undo:[]},extra);
+    hl=[];say('Tap once for a paw mark, twice for a shiba.');render();save();
+  },20);
+}
+
+function conflicts(){
+  const n=S.n,sh=[];S.marks.forEach((m,i)=>{if(m===2)sh.push(i)});const bad=new Set();
+  for(const a of sh)for(const b of sh){if(a>=b)continue;const ra=a/n|0,ca=a%n,rb=b/n|0,cb=b%n;
+    if(ra===rb||ca===cb||S.reg[a]===S.reg[b]||(Math.abs(ra-rb)<=1&&Math.abs(ca-cb)<=1)){bad.add(a);bad.add(b)}}
+  if(O.hearts&&!S.relaxed)sh.forEach(i=>{if(!isSol(i))bad.add(i)});
+  return bad;
+}
+function ruled(){
+  const n=S.n,out=new Array(n*n).fill(false);
+  S.marks.forEach((m,i)=>{if(m!==2)return;const r=i/n|0,c=i%n;
+    for(let j=0;j<n*n;j++)if(j!==i&&((j/n|0)===r||j%n===c||S.reg[j]===S.reg[i]))out[j]=true;
+    for(const j of nb8(n,i))out[j]=true});
+  return out;
+}
+function render(){
+  if(!S)return;const n=S.n,b=$('board'),bad=conflicts(),dots=O.auto?ruled():null;
+  b.style.setProperty('--n',n);
+  b.innerHTML=S.marks.map((m,i)=>{
+    const r=i/n|0,c=i%n,g=S.reg[i],cl=['cell'];
+    if(c===n-1)cl.push('er');else if(S.reg[i+1]!==g)cl.push('tr');
+    if(r===n-1)cl.push('eb');else if(S.reg[i+n]!==g)cl.push('tb');
+    if(m===2&&bad.has(i))cl.push('bad');
+    if(hl.includes(i))cl.push('hl');
+    if(i===lastNew)cl.push('new');
+    if(S.done&&m===2)cl.push('done');
+    const inner=m===2?`<svg viewBox="0 0 100 100"><use href="#sh${S.col[g]+1}"/></svg>`:m===1?'<svg class="paw" viewBox="0 0 100 100"><use href="#paw"/></svg>':dots&&dots[i]?'<i class="dot"></i>':'';
+    const lbl=`Row ${r+1} column ${c+1}, ${SH[S.col[g]].n}'s colour${m===2?', shiba':m===1?', paw mark':''}`;
+    return `<button class="${cl.join(' ')}" data-i="${i}" style="background:${LAWN[S.col[g]]};--dl:${(r*.08).toFixed(2)}s" role="gridcell" aria-label="${lbl}">${inner}</button>`;
+  }).join('');
+  lastNew=-1;
+  $('mode').textContent=S.kind==='level'?`Level ${S.L} · ${n}×${n}`:S.kind==='daily'?`Daily · ${n}×${n}`:`${n}×${n} ${DIFF[S.d]}`;
+  const pl=S.marks.filter(x=>x===2).length;$('prog').innerHTML=`${pl}/${n} <i><b style="width:${pl/n*100}%"></b></i>`;$('prog').setAttribute('aria-label',`${pl} of ${n} shibas placed`);
+  $('time').textContent=fmt(S.time);
+  $('hearts').innerHTML=O.hearts&&!S.relaxed?[0,1,2].map(k=>`<svg viewBox="0 0 24 24" class="${k<S.hearts?'':'lost'}" aria-hidden="true"><use href="#heart"/></svg>`).join(''):'';
+  $('hearts').setAttribute('aria-label',O.hearts&&!S.relaxed?`${S.hearts} hearts left`:'Hearts off');
+}
+
+const push=()=>{S.undo.push(S.marks.slice());if(S.undo.length>400)S.undo.shift()};
+function tap(i){
+  push();hl=[];const m=(S.marks[i]+1)%3;S.marks[i]=m;const r=i/S.n|0;
+  if(m===1)play('paw');else if(m===0)play('clear');
+  if(m===2){lastNew=i;
+    if(!isSol(i)&&O.hearts&&!S.relaxed){S.hearts--;play('wrong');react('bad');try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}
+      say(S.hearts?`Oops, that shiba can't go there. ${S.hearts} heart${S.hearts===1?'':'s'} left.`:'Out of hearts.');
+      if(!S.hearts){S.lost=true;render();save();setTimeout(()=>{play('lose');open('lostOv')},500);return}}
+    else{play('place',r);const placed=S.marks.filter(x=>x===2).length;
+      if(O.hearts&&!S.relaxed){react('good');say(placed<S.n?CHEER[Math.floor(Math.random()*CHEER.length)]:'')}else say('');
+      setTimeout(()=>burst(i,O.hearts&&!S.relaxed?'heart':'paw'),20)}
+  }
+  check();
+}
+const CHEER=['Good spot!','That pup looks happy there.','Nice one.','Cozy!','Another shiba home.','Perfect fit.'];
+function check(){
+  const n=S.n,sh=S.marks.filter(m=>m===2).length;
+  if(sh===n&&S.marks.every((m,i)=>m!==2||isSol(i)))win();
+  render();save();
+}
+function win(){
+  S.done=true;hl=[];const k=S.n+'-'+S.d,t=Math.floor(S.time);P.wins++;
+  const rec=!P.best[k]||t<P.best[k];if(rec)P.best[k]=t;
+  P.friends=P.friends||[0,0,0,0,0,0,0,0,0];S.col.forEach(c=>P.friends[c]++);
+  let unlock='';
+  if(S.kind==='level'&&S.L>=P.level){P.level=S.L+1;const nx=levelCfg(P.level).n;if(nx>S.n)unlock=`New: ${nx}×${nx} boards unlocked!`}
+  if(S.kind==='daily'&&P.daily[S.day]==null){const y=new Date();y.setDate(y.getDate()-1);const yk=`${y.getFullYear()}-${String(y.getMonth()+1).padStart(2,'0')}-${String(y.getDate()).padStart(2,'0')}`;P.streak=P.daily[yk]!=null?(P.streak||0)+1:1;unlock=P.streak>1?`${P.streak}-day streak!`:''}
+  if(S.kind==='daily')P.daily[S.day]=Math.min(t,P.daily[S.day]??t);
+  $('winNums').innerHTML=`<span class="chip k">${$('mode').textContent}</span><span class="chip">${fmt(t)}</span>`+(O.hearts&&!S.relaxed?`<span class="chip">${S.hearts} of 3 hearts</span>`:'');
+  $('winBest').textContent=rec?`Best ${S.n}×${S.n} ${DIFF[S.d]} time so far!`:`Best ${S.n}×${S.n} ${DIFF[S.d]} time is ${fmt(P.best[k])}.`;
+  $('unlock').textContent=unlock;$('unlock').hidden=!unlock;
+  $('next').textContent=S.kind==='level'?`Level ${P.level}`:S.kind==='daily'?`Back to Level ${P.level}`:'Another one';
+  say('Solved! Every shiba has its own spot.');react('win');play('win');
+  setTimeout(()=>{if(S.done){open('winOv');confetti();if(unlock)play('level')}},1300);
+}
+function confetti(){const c=$('conf');let h='';for(let k=0;k<28;k++)h+=`<svg viewBox="0 0 100 100" style="left:${Math.random()*96}%;animation-duration:${2.2+Math.random()*2}s;animation-delay:${Math.random()*1.2}s;width:${28+Math.random()*30}px"><use href="#sh${S.col[k%S.n]+1}"/></svg>`;c.innerHTML=h;setTimeout(()=>{c.innerHTML=''},5200)}
+
+const WHY={
+ row:'This row has one open square left, so a shiba goes here.',
+ col:'This column has one open square left, so a shiba goes here.',
+ reg:'This colour has one open square left, so a shiba goes here.',
+ look:'A shiba here would leave some row, column or colour with no room at all, so it gets a paw.'};
+function why(s){
+  if(WHY[s.why])return WHY[s.why];const L=s.L==='row'?'row':'column';
+  if(s.why==='regLine')return `This colour only fits in one ${L}, so the rest of that ${L} gets paws.`;
+  if(s.why==='lineReg')return `This ${L} only has room for one colour, so that colour gets paws everywhere else.`;
+  if(s.why==='regLines')return `These ${s.k} colours fit only in ${s.k} ${L}s, so no other colour can use them.`;
+  return `These ${s.k} ${L}s only have room for ${s.k} colours, so those colours get paws everywhere else.`;
+}
+function hint(){
+  if(!S||S.done||S.lost)return;const n=S.n;
+  const wrong=S.marks.findIndex((m,i)=>m===2&&!isSol(i));
+  if(wrong>=0){push();S.marks[wrong]=1;hl=[wrong];say('This shiba was in the wrong spot, so it became a paw.');render();save();return}
+  const wp=S.marks.findIndex((m,i)=>m===1&&isSol(i));
+  if(wp>=0){push();S.marks[wp]=0;hl=[wp];say('A shiba belongs here, so this paw had to go.');render();save();return}
+  if(!O.auto){const dots=ruled(),cells=S.marks.map((m,i)=>m===0&&dots[i]?i:-1).filter(i=>i>=0);
+    if(cells.length){push();cells.forEach(i=>S.marks[i]=1);hl=cells;say('Squares in line with, in the same colour as, or touching a shiba can never hold another.');render();save();return}}
+  const st=S.marks.map(m=>m===1?0:1);S.marks.forEach((m,i)=>{if(m===2)placeOn(n,S.reg,st,i)});
+  const s=step(n,S.reg,st,2);push();
+  if(!s){const r=S.sol.findIndex((c,r)=>S.marks[r*n+c]!==2),i=r*n+S.sol[r];S.marks[i]=2;hl=[i];lastNew=i;say('Here is a shiba to get you going.');check();return}
+  if(s.t==='place'){S.marks[s.i]=2;hl=[s.i];lastNew=s.i}else{s.cells.forEach(i=>S.marks[i]=1);hl=s.cells}
+  say(why(s));check();
+}
+
+const b=$('board');
+b.addEventListener('pointerdown',e=>{const c=e.target.closest('.cell');if(!c||!S||S.done||S.lost)return;const i=+c.dataset.i;drag={s:i,moved:false,paint:S.marks[i]===1?0:1,seen:new Set([i])};try{b.setPointerCapture(e.pointerId)}catch(x){}});
+const paint=i=>{const m=S.marks[i];if(drag.paint&&m===0)S.marks[i]=1;else if(!drag.paint&&m===1)S.marks[i]=0};
+b.addEventListener('pointermove',e=>{if(!drag)return;const el=document.elementFromPoint(e.clientX,e.clientY);const c=el&&el.closest('.cell');if(!c)return;const i=+c.dataset.i;if(drag.seen.has(i))return;
+  if(!drag.moved){drag.moved=true;push();hl=[];paint(drag.s);play('paw')}drag.seen.add(i);const was=S.marks[i];paint(i);if(S.marks[i]!==was)play('paw');render()});
+b.addEventListener('pointerup',()=>{if(!drag)return;const d=drag;drag=null;if(d.moved)save();else tap(d.s)});
+b.addEventListener('pointercancel',()=>{if(drag&&drag.moved)save();drag=null});
+b.addEventListener('keydown',e=>{const c=e.target.closest('.cell');if(c&&(e.key==='Enter'||e.key===' ')&&S&&!S.done&&!S.lost){e.preventDefault();tap(+c.dataset.i)}});
+
+$('undo').onclick=()=>{if(!S||S.done||S.lost)return;if(!S.undo.length){say('Nothing to undo.');return}S.marks=S.undo.pop();hl=[];say('');play('click');render();save()};
+$('hint').onclick=()=>{const b4=S&&S.marks.join();hint();if(S&&S.marks.join()!==b4){play('hint');react('hint')}};
+const restart=()=>{closeOv();S.marks=S.marks.map(()=>0);S.undo=[];S.hearts=3;S.time=0;S.lost=false;S.done=false;hl=[];say('Fresh start on the same puzzle.');play('click');react('idle');render();save()};
+$('restart').onclick=restart;$('retry').onclick=restart;
+$('keep').onclick=()=>{closeOv();S.lost=false;S.relaxed=true;say('Hearts are off for this puzzle. Take your time.');render();save()};
+$('howBtn').onclick=()=>{play('click');open('howOv')};$('closeHow').onclick=closeOv;
+
+function menu(){
+  const lc=levelCfg(P.level),t=today(),dd=P.daily[t.key];
+  $('lvlT').textContent=`Level ${P.level}`;$('lvlS').textContent=`${lc.n}×${lc.n} · ${DIFF[lc.d]}`;
+  $('dayS').textContent=`${t.label} · `+(dd!=null?`solved in ${fmt(dd)}`:'7×7, new today')+(P.streak>1?` · ${P.streak}-day streak`:'');
+  $('optH').checked=O.hearts;$('optA').checked=O.auto;$('optM').checked=O.music;$('optS').checked=O.sfx;segSync();open('menuOv');
+}
+function segSync(){
+  document.querySelectorAll('#segN button').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.n===pick.n));
+  document.querySelectorAll('#segD button').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.d===pick.d));
+  const bt=P.best[pick.n+'-'+pick.d];
+  $('best').textContent=`${P.wins} puzzle${P.wins===1?'':'s'} solved in all. `+(bt!=null?`Best ${pick.n}×${pick.n} ${DIFF[pick.d]}: ${fmt(bt)}.`:`No ${pick.n}×${pick.n} ${DIFF[pick.d]} solved yet.`);
+}
+$('menuBtn').onclick=()=>{play('click');menu()};$('winMenu').onclick=menu;
+$('closeMenu').onclick=()=>{if(S)closeOv()};
+$('segN').onclick=e=>{const x=e.target.closest('button');if(x){pick.n=+x.dataset.n;segSync()}};
+$('segD').onclick=e=>{const x=e.target.closest('button');if(x){pick.d=+x.dataset.d;segSync()}};
+$('goLevel').onclick=()=>startPuzzle('level',P.level);
+$('goDaily').onclick=()=>startPuzzle('daily');
+$('goFree').onclick=()=>startPuzzle('free',{n:pick.n,d:pick.d});
+$('next').onclick=()=>S.kind==='free'?startPuzzle('free',{n:S.n,d:S.d}):startPuzzle('level',P.level);
+$('optH').onchange=e=>{O.hearts=e.target.checked;render();save()};
+$('optA').onchange=e=>{O.auto=e.target.checked;render();save()};
+$('optM').onchange=e=>{O.music=e.target.checked;audioInit();setMix();save()};
+$('optS').onchange=e=>{O.sfx=e.target.checked;audioInit();setMix();save()};
+$('sndBtn').onclick=()=>{const on=!(O.music||O.sfx);O.music=on;O.sfx=on;audioInit();setMix();save();if(on)play('click')};
+const spSync=()=>{$('spMusic').textContent=O.music?'Music on':'Music off';$('spMusic').setAttribute('aria-pressed',O.music);$('spSfx').textContent=O.sfx?'Sounds on':'Sounds off';$('spSfx').setAttribute('aria-pressed',O.sfx)};
+$('spMusic').onclick=()=>{O.music=!O.music;audioInit();setMix();spSync();save()};
+$('spSfx').onclick=()=>{O.sfx=!O.sfx;audioInit();setMix();spSync();save();play('click')};
+$('play').onclick=()=>{audioInit();if(O.music)musicOn();play('level');closeOv();react('idle');if(!P.seenHow){P.seenHow=true;save();setTimeout(()=>open('howOv'),250)}};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&onOv()&&S&&!S.lost){if($('startOv').classList.contains('on'))$('play').click();else closeOv()}else if((e.key==='z'||e.key==='Z')&&!onOv()&&!e.altKey)$('undo').click()});
+
+setInterval(()=>{if(S&&!S.done&&!S.lost&&!document.hidden&&!onOv()){S.time++;$('time').textContent=fmt(S.time);if(S.time%5===0)save()}},1000);
+window.claude?.hot?.snapshot?.(()=>({S,O,P}));
+
+function start(data){
+  let d=data&&data.P?data:null;
+  if(!d){try{d=JSON.parse(localStorage.getItem('shidoku.v2')||'null')}catch(e){}}
+  if(d){O=Object.assign(O,d.O||{});P=Object.assign(P,d.P||{})}
+  if(d&&d.S&&d.S.reg){S=d.S;S.undo=S.undo||[];render();say(S.done?'Solved! Tap Puzzles for another.':'Welcome back. Your puzzle is right where you left it.')}
+  else startPuzzle('level',P.level);
+  spSync();syncSound();setTimeout(()=>{$('startOv').classList.add('on');$('play').focus()},40);
+}
+try{if('serviceWorker' in navigator&&location.protocol==='https:'&&!window.claude)navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
