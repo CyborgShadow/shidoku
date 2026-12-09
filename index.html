@@ -186,6 +186,30 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 320px;align-items:stretch;
 .how{gap:12px}.how p{gap:12px;font-size:16px;line-height:1.35}.how svg{width:34px;height:34px}
 @media(max-width:600px){.sheet{padding:16px;gap:12px;border-radius:18px}.sheet h2{font-size:24px}.splash h2{font-size:36px}.splash .pack3 svg{width:64px;height:64px}.splash .pack3 svg:nth-child(2){width:84px;height:84px}}
 @media(prefers-reduced-motion:reduce){.drawer{animation:none}}
+/* fit and scroll polish: nothing squeezes, scrolling areas show they scroll */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.sheet,.drawer,.scroll{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--ink) 45%,transparent) transparent;overscroll-behavior:contain}
+.sheet::-webkit-scrollbar,.drawer::-webkit-scrollbar,.scroll::-webkit-scrollbar{width:8px;height:8px}
+.sheet::-webkit-scrollbar-thumb,.drawer::-webkit-scrollbar-thumb,.scroll::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--ink) 40%,transparent);border-radius:8px}
+.sheet,.drawer{background:linear-gradient(var(--panel) 30%,transparent) center top/100% 40px no-repeat local,linear-gradient(transparent,var(--panel) 70%) center bottom/100% 40px no-repeat local,radial-gradient(farthest-side at 50% 0,color-mix(in srgb,var(--ink) 40%,transparent),transparent) center top/100% 14px no-repeat scroll,radial-gradient(farthest-side at 50% 100%,color-mix(in srgb,var(--ink) 40%,transparent),transparent) center bottom/100% 14px no-repeat scroll,var(--panel)}
+.scroll{background:linear-gradient(to right,var(--panel) 30%,transparent) left center/30px 100% no-repeat local,linear-gradient(to left,var(--panel) 30%,transparent) right center/30px 100% no-repeat local,radial-gradient(farthest-side at 0 50%,color-mix(in srgb,var(--ink) 35%,transparent),transparent) left center/12px 100% no-repeat scroll,radial-gradient(farthest-side at 100% 50%,color-mix(in srgb,var(--ink) 35%,transparent),transparent) right center/12px 100% no-repeat scroll}
+.friends{grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:8px 2px;font-size:12px}
+.friends>div{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.25}
+.friends svg{width:40px;height:40px;margin:0 auto 2px}
+.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+.tile b{font-size:clamp(22px,6vw,28px)}
+.row .btn{flex:1 1 140px;min-height:44px;line-height:1.15;padding:8px 12px}
+.seg{grid-template-columns:repeat(auto-fit,minmax(min(56px,100%),1fr))}
+.seg button{font-size:15px;padding:4px 2px}
+.tog span{min-width:0}
+.big div{min-width:0}
+.chips{row-gap:6px}
+.chip{flex:none}
+.talk .msg{overflow-wrap:anywhere}
+.tool,.ditem,.btn{overflow-wrap:anywhere}
+.win .nums .chip{white-space:normal}
+@media(min-width:601px) and (max-width:1100px){.sheet{width:min(520px,100%)}}
+@media(max-width:360px){.sheet{padding:14px}.tools{gap:6px}.tool{font-size:15px}.chip{padding:3px 8px;font-size:13px}.hearts svg{width:18px;height:18px}h1{font-size:24px}}
 </style>
 </head>
 <body>
@@ -225,7 +249,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 320px;align-items:stretch;
 <button class="ditem" id="dStats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Your progress</span></button>
 <h3 class="dsec">Settings</h3>
 <label class="tog"><span>Hearts<small>Lose one for each wrong shiba. Off means no pressure.</small></span><input type="checkbox" id="optH"></label>
-<label class="tog"><span>Auto paws<small>Paw-mark the squares each shiba rules out.</small></span><input type="checkbox" id="optA"></label>
+<label class="tog"><span>Baby Shiba<small>Paw-mark the squares each shiba rules out.</small></span><input type="checkbox" id="optA"></label>
 <label class="tog"><span>Music<small>Calm background tunes.</small></span><input type="checkbox" id="optM"></label>
 <label class="tog"><span>Sound effects<small>Boops, paws and happy barks.</small></span><input type="checkbox" id="optS"></label>
 </nav>
@@ -521,7 +545,7 @@ const fmt=t=>{t=Math.floor(t);const h=Math.floor(t/3600),m=Math.floor(t/60)%60,s
 const today=()=>{const d=new Date();return{key:`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,seed:d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate(),label:d.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}};
 const levelCfg=L=>({n:L<=3?5:L<=10?6:L<=22?7:L<=40?8:9,d:(L-1)%3});
 
-let S=null,O={hearts:true,auto:true,music:true,sfx:true},P={level:1,daily:{},best:{},wins:0,seenHow:false},drag=null,hl=[],lastNew=-1,pick={n:6,d:0};
+let S=null,O={hearts:true,auto:false,music:true,sfx:true,v:2},P={level:1,daily:{},best:{},wins:0,seenHow:false},drag=null,hl=[],lastNew=-1,pick={n:6,d:0};
 const save=()=>{try{localStorage.setItem('shidoku.v2',JSON.stringify({S,O,P}))}catch(e){}};
 const say=t=>{$('msg').textContent=t};
 const onOv=()=>document.querySelector('.ov.on');
@@ -705,7 +729,7 @@ window.claude?.hot?.snapshot?.(()=>({S,O,P}));
 function start(data){
   let d=data&&data.P?data:null;
   if(!d){try{d=JSON.parse(localStorage.getItem('shidoku.v2')||'null')}catch(e){}}
-  if(d){O=Object.assign(O,d.O||{});P=Object.assign(P,d.P||{})}
+  if(d){O=Object.assign(O,d.O||{});if((O.v||1)<2){O.auto=false;O.v=2}P=Object.assign(P,d.P||{})}
   if(d&&d.S&&d.S.reg){S=d.S;S.undo=S.undo||[];render();say(S.done?'Solved! Tap Puzzles for another.':'Welcome back. Your puzzle is right where you left it.')}
   else startPuzzle('level',P.level);
   spSync();syncSound();setTimeout(()=>{$('startOv').classList.add('on');$('play').focus()},40);

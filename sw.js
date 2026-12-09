@@ -1,5 +1,5 @@
 // Offline support: cache the game shell, refresh it in the background when online.
-const CACHE = 'shidoku-v5';
+const CACHE = 'shidoku-v6';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-180.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
