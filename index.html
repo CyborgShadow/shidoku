@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Shidoku</title>
-<meta name="claude:search" content="Shidoku is an ad-free logic puzzle where you place cute shiba inu so every row, column and colour region has exactly one, and no two shibas touch, even diagonally. It is a placement puzzle in the same family as Star Battle and Queens. Every board is freshly generated with a single answer that can be reached by logic alone, with levels, a daily puzzle, hearts, paw marks, hints and undo, on bright candy-coloured boards.">
+<meta name="claude:search" content="Shidoku is an ad-free logic puzzle where you place cute shiba inu so every row, column and color region has exactly one, and no two shibas touch, even diagonally. It is a placement puzzle in the same family as Star Battle and Queens. Every board is freshly generated with a single answer that can be reached by logic alone, with levels, a daily puzzle, hearts, paw marks, hints and undo, on bright candy-colored boards.">
 <meta name="theme-color" content="#ffc93c">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -17,9 +17,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE occasion: a cozy, playful puzzle for one person, bright and gentle
-   IDEA a painted wooden dog park split into coloured lawns, one shiba napping in each
-   PICTURE the board itself: candy-coloured regions with thick borders, shiba tokens and paw marks
-   COLOUR sunflower ground, plum ink, hot pink accent, one lawn colour per shiba
+   IDEA a painted wooden dog park split into colored lawns, one shiba napping in each
+   PICTURE the board itself: candy-colored regions with thick borders, shiba tokens and paw marks
+   COLOR sunflower ground, plum ink, hot pink accent, one lawn color per shiba
    TYPE Fredoka for the name and buttons, Nunito for text
    LAYOUT phone: title, status, board, tools stacked; wide: board left, rules and tools right */
 :root{color-scheme:light dark;
@@ -331,7 +331,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,320px);align-
 <div class="sheet">
 <h2 id="howT">How to play</h2>
 <div class="how">
-<p><svg viewBox="0 0 100 100"><use href="#sh1"/></svg><span>One shiba in every <b>row</b>, <b>column</b> and <b>colour</b>.</span></p>
+<p><svg viewBox="0 0 100 100"><use href="#sh1"/></svg><span>One shiba in every <b>row</b>, <b>column</b> and <b>color</b>.</span></p>
 <p><svg viewBox="0 0 100 100"><use href="#sh8"/></svg><span>Shibas can't touch, not even corner to corner.</span></p>
 <p><svg viewBox="0 0 100 100"><use href="#paw"/></svg><span><b>Tap</b> for a paw note. <b>Double-tap</b> for a shiba. Tap again to clear. Drag to paw many.</span></p>
 <p><svg viewBox="0 0 24 24"><use href="#heart"/></svg><span>Each puzzle has one answer, found by logic alone.</span></p>
@@ -392,7 +392,7 @@ function nb4(n,i){const r=i/n|0,c=i%n,o=[];if(r)o.push(i-n);if(r<n-1)o.push(i+n)
 function nb8(n,i){const r=i/n|0,c=i%n,o=[];for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){if(!dr&&!dc)continue;const y=r+dr,x=c+dc;if(y>=0&&y<n&&x>=0&&x<n)o.push(y*n+x)}return o}
 // 1. hidden answer: one shiba per row and column, none touching diagonally
 function placePerm(n){const p=[],used=[];const rec=r=>{if(r===n)return true;for(const c of shuf(range(n))){if(used[c]||(r&&Math.abs(p[r-1]-c)<=1))continue;used[c]=1;p[r]=c;if(rec(r+1))return true;used[c]=0}return false};rec(0);return p}
-// 2. grow one colour region from each shiba by weighted random flood fill
+// 2. grow one color region from each shiba by weighted random flood fill
 function growRegions(n,p){
   const reg=new Array(n*n).fill(-1),w=range(n).map(()=>0.25+R()*2);
   for(let r=0;r<n;r++)reg[r*n+p[r]]=r;
@@ -409,7 +409,7 @@ function solveAll(n,reg,limit){const uc=[],ug=[],p=[],out=[];
     for(let c=0;c<n;c++){const g=reg[r*n+c];if(uc[c]||ug[g]||(r&&Math.abs(p[r-1]-c)<=1))continue;uc[c]=ug[g]=1;p[r]=c;if(rec(r+1))return true;uc[c]=ug[g]=0}return false};
   rec(0);return out}
 function connected(n,reg,g){const cells=range(n*n).filter(i=>reg[i]===g);if(!cells.length)return false;const seen=new Set([cells[0]]),q=[cells[0]];while(q.length){const i=q.pop();for(const j of nb4(n,i))if(reg[j]===g&&!seen.has(j)){seen.add(j);q.push(j)}}return seen.size===cells.length}
-// 3. repair: while a second answer exists, hand one of its cells to a neighbouring colour so it breaks
+// 3. repair: while a second answer exists, hand one of its cells to a neighboring color so it breaks
 function makeUnique(n,p,reg){
   for(let it=0;it<300;it++){
     const s=solveAll(n,reg,2);if(s.length===1)return true;
@@ -431,7 +431,7 @@ function step(n,reg,st,level,U){
   const open=u=>u.c.filter(i=>st[i]===1),done=u=>u.c.some(i=>st[i]===2);
   // singles
   for(const u of U)if(!done(u)){const o=open(u);if(o.length===1)return{t:'place',i:o[0],why:u.k}}
-  // confinement and sets of k lines vs k colours
+  // confinement and sets of k lines vs k colors
   const regs=U.filter(u=>u.k==='reg'&&!done(u)),lines=['row','col'];
   const maxK=level>=1?3:1;
   for(let k=1;k<=maxK;k++)for(const L of lines){
@@ -459,7 +459,7 @@ function generate(n,diff,seed){
     if(g===diff){best=pz;break}
     if(!best||Math.abs(g-diff)<Math.abs(best.grade-diff))best=pz;
   }
-  // shuffle which shiba/colour each region gets
+  // shuffle which shiba/color each region gets
   best.col=shuf(range(9)).slice(0,n);
   R=Math.random;return best}
 /*END*/
@@ -512,7 +512,7 @@ const LAWN=['#ff9cc6','#ffb35c','#ffe45c','#b5e86a','#6fded1','#8fd0ff','#a9adff
 const DIFF=['Easy','Medium','Hard'];
 const $=id=>document.getElementById(id);
 $('defs').insertAdjacentHTML('beforeend',SH.map((s,k)=>shiba(s,k+1)).join(''));
-/* ---- Sound: everything is synthesised live with Web Audio, no files ---- */
+/* ---- Sound: everything is synthesized live with Web Audio, no files ---- */
 const AU={ctx:null,timer:null,next:0,step:0,walk:4};
 const mf=m=>440*2**((m-69)/12);
 function audioInit(){
@@ -650,7 +650,7 @@ function render(){
     if(i===lastNew)cl.push('new');
     if(S.done&&m===2)cl.push('done');
     const inner=m===2?`<svg viewBox="0 0 100 100"><use href="#sh${S.col[g]+1}"/></svg>`:m===1||(dots&&dots[i])?'<svg class="paw" viewBox="0 0 100 100"><use href="#paw"/></svg>':'';
-    const lbl=`Row ${r+1} column ${c+1}, ${SH[S.col[g]].n}'s colour${m===2?', shiba':m===1?', paw mark':''}`;
+    const lbl=`Row ${r+1} column ${c+1}, ${SH[S.col[g]].n}'s color${m===2?', shiba':m===1?', paw mark':''}`;
     return `<button class="${cl.join(' ')}" data-i="${i}" style="background:${LAWN[S.col[g]]};--dl:${(r*.08).toFixed(2)}s" role="gridcell" aria-label="${lbl}">${inner}</button>`;
   }).join('');
   lastNew=-1;
@@ -705,14 +705,14 @@ function confetti(){const c=$('conf');let h='';for(let k=0;k<28;k++)h+=`<svg vie
 const WHY={
  row:'This row has one open square left, so a shiba goes here.',
  col:'This column has one open square left, so a shiba goes here.',
- reg:'This colour has one open square left, so a shiba goes here.',
- look:'A shiba here would leave some row, column or colour with no room at all, so it gets a paw.'};
+ reg:'This color has one open square left, so a shiba goes here.',
+ look:'A shiba here would leave some row, column or color with no room at all, so it gets a paw.'};
 function why(s){
   if(WHY[s.why])return WHY[s.why];const L=s.L==='row'?'row':'column';
-  if(s.why==='regLine')return `This colour only fits in one ${L}, so the rest of that ${L} gets paws.`;
-  if(s.why==='lineReg')return `This ${L} only has room for one colour, so that colour gets paws everywhere else.`;
-  if(s.why==='regLines')return `These ${s.k} colours fit only in ${s.k} ${L}s, so no other colour can use them.`;
-  return `These ${s.k} ${L}s only have room for ${s.k} colours, so those colours get paws everywhere else.`;
+  if(s.why==='regLine')return `This color only fits in one ${L}, so the rest of that ${L} gets paws.`;
+  if(s.why==='lineReg')return `This ${L} only has room for one color, so that color gets paws everywhere else.`;
+  if(s.why==='regLines')return `These ${s.k} colors fit only in ${s.k} ${L}s, so no other color can use them.`;
+  return `These ${s.k} ${L}s only have room for ${s.k} colors, so those colors get paws everywhere else.`;
 }
 function hint(){
   if(!S||S.done||S.lost)return;const n=S.n;
@@ -721,7 +721,7 @@ function hint(){
   const wp=S.marks.findIndex((m,i)=>m===1&&isSol(i));
   if(wp>=0){push();S.marks[wp]=0;hl=[wp];say('A shiba belongs here, so this paw had to go.');render();save();return}
   if(!O.auto){const dots=ruled(),cells=S.marks.map((m,i)=>m===0&&dots[i]?i:-1).filter(i=>i>=0);
-    if(cells.length){push();cells.forEach(i=>S.marks[i]=1);hl=cells;say('Squares in line with, in the same colour as, or touching a shiba can never hold another.');render();save();return}}
+    if(cells.length){push();cells.forEach(i=>S.marks[i]=1);hl=cells;say('Squares in line with, in the same color as, or touching a shiba can never hold another.');render();save();return}}
   const st=S.marks.map(m=>m===1?0:1);S.marks.forEach((m,i)=>{if(m===2)placeOn(n,S.reg,st,i)});
   const s=step(n,S.reg,st,2);push();
   if(!s){const r=S.sol.findIndex((c,r)=>S.marks[r*n+c]!==2),i=r*n+S.sol[r];S.marks[i]=2;hl=[i];lastNew=i;say('Here is a shiba to get you going.');check();return}
