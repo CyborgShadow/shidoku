@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Shidoku</string>
+    <string name="title_activity_main">Shidoku</string>
+    <string name="package_name">com.cyborgshadow.shidoku</string>
+    <string name="custom_url_scheme">com.cyborgshadow.shidoku</string>
+</resources>

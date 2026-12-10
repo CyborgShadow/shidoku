@@ -1,0 +1,8 @@
+{
+  "appId": "com.cyborgshadow.shidoku",
+  "appName": "Shidoku",
+  "webDir": "www",
+  "backgroundColor": "#ffc93c",
+  "android": {"allowMixedContent": false},
+  "ios": {"contentInset": "never"}
+}
