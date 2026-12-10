@@ -1,6 +1,6 @@
 # Shidoku
 
-A cozy, ad-free logic puzzle with shiba inu. Place one shiba in every row, every column and every colour region, and never let two shibas touch, not even diagonally.
+A cozy, ad-free logic puzzle with shiba inu. Place one shiba in every row, every column and every color region, and never let two shibas touch, not even diagonally.
 
 **Play:** https://cyborgshadow.github.io/shidoku/
 
@@ -14,9 +14,9 @@ A cozy, ad-free logic puzzle with shiba inu. Place one shiba in every row, every
 
 ## How puzzles are made
 1. Hide an answer: one shiba per row and column with no two touching.
-2. Grow a colour region around each shiba with a weighted random flood fill.
-3. Search for other answers; while one exists, hand one of its squares to a neighbouring region so that answer breaks.
-4. Check the puzzle with a solver that reasons like a person (single spots, line and colour confinement, one-step look-ahead). That also sets Easy, Medium or Hard.
+2. Grow a color region around each shiba with a weighted random flood fill.
+3. Search for other answers; while one exists, hand one of its squares to a neighboring region so that answer breaks.
+4. Check the puzzle with a solver that reasons like a person (single spots, line and color confinement, one-step look-ahead). That also sets Easy, Medium or Hard.
 
 ## Run locally
 It is one static page. Open `index.html`, or serve the folder with any static server, e.g. `python3 -m http.server`.
