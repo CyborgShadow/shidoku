@@ -1,68 +1,70 @@
 # Releasing Shidoku
 
-Shidoku ships in four places from this one repo:
+Shidoku is one Flutter app (in `app/`) that ships to four places:
 
-| Where | What it is | Built with | How it updates |
+| Where | Price | Built with | How it updates |
 |---|---|---|---|
-| Web (free) | `index.html` + `sw.js` at the repo root, on GitHub Pages | nothing to build | push to `main` |
-| Google Play ($0.99) | Android app | Capacitor 8 (`android/`) | upload a new `.aab` |
-| Apple App Store ($0.99) | iPhone/iPad app | Capacitor 8 (`ios/`) | upload a new build, ~1 day review |
-| Steam ($0.99) | Windows, Linux (Steam Deck) and Mac app | Electron (`electron/`) | upload with SteamPipe, no review for updates |
+| Web, https://cyborgshadow.github.io/shidoku/ | free | `flutter build web` | automatic on every push to `main` |
+| Google Play | $0.99 | `flutter build appbundle` | upload a new `.aab` |
+| Apple App Store | $0.99 | `flutter build ios` / `ipa` | upload a new build, about a day of review |
+| Steam (Windows, plus Linux/Steam Deck and Mac) | $0.99 | `flutter build windows` (and `linux`, `macos`) | upload with SteamPipe, no review for updates |
 
-All four run the same `index.html`. `npm run build:web` copies the game into `www/`, which the store builds package. The store builds leave out `sw.js` because their store handles updates.
+The puzzle engine is a line-for-line port of the original web game. `test/engine_parity_test.dart` checks 387 puzzles (120 levels and 267 daily puzzles) against the original, on both the native and web compilers, so levels and daily puzzles match everywhere. The web version reads and writes the same `shidoku.v2` save as the original page, so progress carries straight over.
 
-## One-time setup (Brandon's hands)
+Native touches: haptics on taps, shibas, mistakes and wins (iOS and Android; vibration on Android browsers), a Share button on the win screen, Android back button closes pop-ups, keyboard shortcuts on desktop (Z undo, H hint, Esc), and follows the system's dark mode and text size. Music and sound effects are synthesized in Dart, so there are no audio files and they sound the same on every platform.
+
+## Switching the website to the Flutter version (one time)
+
+1. Merge the PR.
+2. In the repo, go to **Settings > Pages** and set **Source** to **GitHub Actions**.
+3. Run the **Deploy web** workflow (Actions tab), or push anything to `main`.
+
+Until step 2, the site keeps serving the original single-file game from the repo root, so nothing breaks in between. After the switch, the root `index.html`, `sw.js`, `manifest.webmanifest`, icons and `tools/layout_test.py` are only kept as the reference for the parity test and can be moved into a `legacy/` folder.
+
+Players who have the old version open get the new one after one more reload.
+
+## One-time store setup (Brandon's hands)
 
 | Store | Sign up | Cost | Before a paid app can go live |
 |---|---|---|---|
-| Apple | developer.apple.com/programs | $99 a year | Sign the **Paid Apps agreement** and add tax and bank info in App Store Connect. Enroll in the **App Store Small Business Program** so Apple takes 15% instead of 30%. |
-| Google Play | play.google.com/console | $25 once | Identity verification, then a **payments profile** (needed to charge money). New personal accounts must run a **closed test with at least 12 testers for 14 days in a row** before they can publish to production, so start this early. Google takes 15%. |
-| Steam | partner.steamgames.com | $100 per game (Steam Direct fee, paid back once the game earns $1,000) | Tax and bank info, then **30 days** must pass after paying the fee before release, and the store page must show as "Coming soon" for at least 2 weeks. Valve reviews the store page and the first build (a few days each). Steam takes 30%. |
+| Apple | developer.apple.com/programs | $99 a year | Sign the **Paid Apps agreement**, add tax and bank info, enroll in the **App Store Small Business Program** (15% instead of 30%). |
+| Google Play | play.google.com/console | $25 once | Identity verification and a **payments profile**. New personal accounts must run a **closed test with at least 12 testers for 14 days in a row** before going public. Google takes 15%. |
+| Steam | partner.steamgames.com | $100 per game, paid back after $1,000 in sales | Tax and bank info, then **30 days** after paying before release, and a "Coming soon" page for at least 2 weeks. Steam takes 30%. |
 
-At $0.99 you keep roughly $0.84 a sale on Apple and Google (15% cut) and about $0.69 on Steam, before taxes.
-
-**App ID:** `com.cyborgshadow.shidoku` (in `capacitor.config.json` and `package.json`). It can still be changed now, but it is permanent once the first build is uploaded to Apple or Google.
+Also plan for:
+- **EU trader status.** Apple and Google require anyone selling paid apps in the EU to show an address, phone and email on the store page. A PO box or virtual address works, or leave the EU out at launch.
+- **Support contact.** A dedicated email address keeps your personal one private.
+- **The name.** "Shidoku" is also a common term for 4×4 sudoku. A store title like "Shidoku: Shiba Puzzle" helps people find it.
+- **App ID** `com.cyborgshadow.shidoku`. It's permanent once the first build is uploaded.
 
 ## Do I need a Mac?
 
-Apple only accepts builds made with Xcode on macOS. Two ways around owning one:
-
-1. **GitHub Actions (recommended).** The repo is public, so macOS build machines are free. The `Store builds` workflow already compiles the iOS app on one. Once the Apple account exists, add an App Store Connect API key as repo secrets and the workflow can sign and upload to TestFlight too (next step to build).
-2. **Rent a Mac by the hour** (for example MacinCloud) for the first upload, if you would rather click through Xcode once.
-
-Android and Steam builds work on Windows. You only need Android Studio if you want to run the app on a phone from your PC; the workflow builds the `.aab` without it.
+No. Apple builds need macOS, but the repo is public, so GitHub's macOS machines are free. The **Build** workflow already compiles the iOS app on one. Once the Apple account exists, add an App Store Connect API key and signing certificate as repo secrets and the workflow can upload to TestFlight (next step to set up).
 
 ## Store listing checklist
 
-- **Icon:** `build/icon.png` (1024×1024). Android and iOS icons and splash screens are generated from `assets/` with `npx @capacitor/assets generate` and are already committed.
-- **Privacy policy URL:** https://cyborgshadow.github.io/shidoku/privacy.html (also linked at the bottom of the in-game menu, which Apple requires).
-- **Privacy answers:** Apple "Data Not Collected"; Google Data safety "No data collected or shared"; no ads.
-- **Age rating:** fill in each questionnaire (Apple, Google's IARC, Steam content survey). Everything is "none", so it should come out as 4+ / Everyone.
-- **Screenshots:**
-  - Apple: iPhone 6.9" (1320×2868) and, if iPad stays enabled, iPad 13" (2064×2752).
-  - Google: at least 2 phone screenshots, a 512×512 icon, and a 1024×500 feature graphic.
-  - Steam: at least 5 screenshots at 1920×1080, plus capsule art (header 920×430, small 462×174, main 1232×706, vertical 748×896, library 600×900, library hero 3840×1240, logo). A short trailer helps but is optional.
-- **Support URL:** https://github.com/CyborgShadow/shidoku/issues, or a dedicated email address if you would rather.
-- **Description:** start from the README, in American English.
+- **Icons:** generated for every platform from `app/assets/icon/icon.png` (1024×1024).
+- **Privacy policy:** https://cyborgshadow.github.io/shidoku/privacy.html
+- **Terms of service:** https://cyborgshadow.github.io/shidoku/terms.html (both linked at the bottom of the in-game menu)
+- **Privacy answers:** Apple "Data Not Collected"; Google Data safety "No data collected or shared"; no ads. The app makes no network requests at all; even the web version serves its own fonts and renderer.
+- **Age rating:** all "none", which gives 4+ / Everyone.
+- **Screenshots:** Apple iPhone 6.9" (1320×2868) and iPad 13" (2064×2752); Google at least 2 phone shots, a 512×512 icon and a 1024×500 feature graphic; Steam at least 5 at 1920×1080 plus capsule art (header 920×430, small 462×174, main 1232×706, vertical 748×896, library 600×900, library hero 3840×1240, logo).
 
 ## Shipping an update
 
-1. Change `index.html` and test it (`python3 tools/layout_test.py ...` must report 0 issues).
-2. **Web:** bump `CACHE` in `sw.js` (e.g. `shidoku-v10` to `shidoku-v11`), commit, push to `main`. Players get the new version on their next normal load. Anyone with the game already open sees a "new version is ready, tap to update" button.
-3. **Store builds:** bump the version in three places, then tag the commit `vX.Y.Z` to trigger the `Store builds` workflow:
-   - `package.json` `version` (Steam builds)
-   - `android/app/build.gradle` `versionCode` (+1 every upload) and `versionName`
-   - Xcode: the App target's Version and Build (`MARKETING_VERSION`, `CURRENT_PROJECT_VERSION`)
-4. **Google Play:** upload the signed `.aab` to a testing track, then promote to production. Usually live within hours.
-5. **Apple:** upload the build to App Store Connect (Xcode Organizer or the workflow), submit for review. Usually live in about a day.
-6. **Steam:** upload `dist/win-unpacked` (and the Linux and Mac folders) with SteamPipe (`steamcmd` + an app build script), then set the build live on the default branch in Steamworks. No review for updates.
+1. Change the code in `app/lib/` and run the checks:
+   ```sh
+   cd app
+   flutter analyze
+   flutter test            # parity, layout on 11 screen sizes with text up to 200%, sounds
+   SHOTS=1 flutter test test/layout_test.dart --update-goldens   # optional screenshots in test/goldens/
+   ```
+2. **Web:** merge to `main`. The **Deploy web** workflow publishes it, and anyone with the game open sees "A new version of Shidoku is ready. Tap to update."
+3. **Stores:** bump `version:` in `app/pubspec.yaml` (for example `1.0.1+2`; the number after `+` must go up on every upload), then tag the commit `v1.0.1`. The **Build** workflow makes the Android bundle, iOS build and Steam folders.
+4. **Google Play:** upload the signed `.aab` to a testing track, then promote to production.
+5. **Apple:** upload the build to App Store Connect and submit for review.
+6. **Steam:** upload the Windows folder (and Linux and Mac) with SteamPipe, then set the build live in Steamworks.
 
-## Local commands
+## Puzzle engine changes
 
-```sh
-npm ci                  # once
-npm run desktop         # run the Steam/desktop version in a window
-npm run dist:win        # Steam build folder for Windows in dist/win-unpacked
-npm run android         # sync and open in Android Studio
-npm run ios             # sync and open in Xcode (Mac only)
-```
+If the engine ever changes on purpose, regenerate the fixture from the original web game with `node tool/make_parity_fixture.js ../index.html test/fixtures/parity_data.dart`, or, once the original is retired, accept that saved in-progress puzzles from older versions may not match.
