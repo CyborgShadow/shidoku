@@ -262,7 +262,7 @@ Map<String, List<Float32List>> renderSfx() {
 }
 
 /// The gentle lo-fi loop: Fmaj7 Em7 Dm7 Cmaj7, then Am7 Fmaj7 G6 Cmaj7, soft pads,
-/// walking bass and a wandering pentatonic bell. 16 bars, rendered to loop seamlessly.
+/// walking bass and a wandering pentatonic bell. 16 bars, rendered so the loop joins without a gap.
 Future<Float32List> renderMusic({Future<void> Function()? yieldFn}) async {
   const prog = [
     [[53, 57, 60, 64], [52, 55, 59, 62], [50, 53, 57, 60], [48, 52, 55, 59]],
