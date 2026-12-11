@@ -289,9 +289,15 @@ class _StatsSheetState extends State<StatsSheet> {
         );
     final cellStyle = nunito(15, p.ink, weight: 400).copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
     final headStyle = nunito(13, p.soft, weight: 800);
+    // Cells shrink their text to fit instead of overflowing, so all four
+    // columns stay on screen on narrow phones with large system text.
     Widget td(String t, TextStyle st, {bool left = false}) => Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-          child: Text(t, textAlign: left ? TextAlign.left : TextAlign.right, style: st),
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: left ? Alignment.centerLeft : Alignment.centerRight,
+            child: Text(t, maxLines: 1, softWrap: false, style: st),
+          ),
         );
     final border = BoxDecoration(border: Border(bottom: BorderSide(color: p.ink.withValues(alpha: .15))));
     return SheetCard(children: [
@@ -307,25 +313,20 @@ class _StatsSheetState extends State<StatsSheet> {
       }),
       Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         h3(c, 'Best times'),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minWidth: 300),
-            child: Table(
-              defaultColumnWidth: const IntrinsicColumnWidth(flex: 1),
-              children: [
-                TableRow(decoration: border, children: [
-                  td('Board', headStyle, left: true),
-                  for (final d in diffNames) td(d, headStyle),
-                ]),
-                for (final n in [5, 6, 7, 8, 9])
-                  TableRow(decoration: border, children: [
-                    td('$n×$n', cellStyle, left: true),
-                    for (var d = 0; d < 3; d++) td(pr.best['$n-$d'] != null ? fmt(pr.best['$n-$d']!) : '–', cellStyle),
-                  ]),
-              ],
-            ),
-          ),
+        Table(
+          columnWidths: const {0: FlexColumnWidth(1.1)},
+          defaultColumnWidth: const FlexColumnWidth(1),
+          children: [
+            TableRow(decoration: border, children: [
+              td('Board', headStyle, left: true),
+              for (final d in diffNames) td(d, headStyle),
+            ]),
+            for (final n in [5, 6, 7, 8, 9])
+              TableRow(decoration: border, children: [
+                td('$n×$n', cellStyle, left: true),
+                for (var d = 0; d < 3; d++) td(pr.best['$n-$d'] != null ? fmt(pr.best['$n-$d']!) : '–', cellStyle),
+              ]),
+          ],
         ),
       ]),
       Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
