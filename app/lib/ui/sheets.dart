@@ -159,6 +159,10 @@ Widget startSheet(BuildContext c, Game g) {
       Transform.translate(offset: const Offset(-8, 0), child: Bob(3, size: small ? 64 : 84, phase: .66)),
     ]),
     h2(c, 'Shidoku', size: small ? 36 : 44, align: TextAlign.center),
+    Transform.translate(
+      offset: const Offset(0, -10),
+      child: Text('Shiba Puzzle', textAlign: TextAlign.center, style: fredoka(small ? 20 : 24, accent)),
+    ),
     stat(c, 'A cozy shiba puzzle. Give every pup its own spot.', align: TextAlign.center),
     SizedBox(width: double.infinity, child: Btn('Play', hot: true, fontSize: 20, minHeight: 56, onTap: g.playPressed)),
     SizedBox(

@@ -19,7 +19,7 @@ class ShidokuApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return WidgetsApp(
-      title: 'Shidoku',
+      title: 'Shidoku: Shiba Puzzle',
       color: const Color(0xFFFFC93C),
       debugShowCheckedModeBanner: false,
       textStyle: nunito(16, plum),

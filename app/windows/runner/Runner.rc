@@ -90,12 +90,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "CyborgShadow" "\0"
-            VALUE "FileDescription", "Shidoku" "\0"
+            VALUE "FileDescription", "Shidoku: Shiba Puzzle" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "shidoku" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 CyborgShadow. All rights reserved." "\0"
             VALUE "OriginalFilename", "shidoku.exe" "\0"
-            VALUE "ProductName", "Shidoku" "\0"
+            VALUE "ProductName", "Shidoku: Shiba Puzzle" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

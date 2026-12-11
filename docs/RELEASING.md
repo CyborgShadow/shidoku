@@ -1,6 +1,6 @@
-# Releasing Shidoku
+# Releasing Shidoku: Shiba Puzzle
 
-Shidoku is one Flutter app (in `app/`) that ships to four places:
+Shidoku: Shiba Puzzle is one Flutter app (in `app/`) that ships to four places:
 
 | Where | Price | Built with | How it updates |
 |---|---|---|---|
@@ -34,7 +34,7 @@ Players who have the old version open get the new one after one more reload.
 Also plan for:
 - **EU trader status.** Apple and Google require anyone selling paid apps in the EU to show an address, phone and email on the store page. A PO box or virtual address works, or leave the EU out at launch.
 - **Support contact.** A dedicated email address keeps your personal one private.
-- **The name.** "Shidoku" is also a common term for 4×4 sudoku. A store title like "Shidoku: Shiba Puzzle" helps people find it.
+- **The name.** The product name is **"Shidoku: Shiba Puzzle"** everywhere it fits: store listings, the website title, desktop window titles and the share text. "Shidoku" on its own is already taken on the App Store and is a common term for 4×4 sudoku. Under the app icon (iPhone and Android home screens, browser installs) it shows as **"Shidoku"**, because labels there get cut off after about 12 characters. Enter the full name when creating each store listing.
 - **App ID** `com.cyborgshadow.shidoku`. It's permanent once the first build is uploaded.
 
 ## Do I need a Mac?

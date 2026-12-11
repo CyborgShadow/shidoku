@@ -1,4 +1,4 @@
-# Shidoku
+# Shidoku: Shiba Puzzle
 
 A cozy, ad-free logic puzzle with shiba inu. Place one shiba in every row, every column and every color region, and never let two shibas touch, not even diagonally.
 

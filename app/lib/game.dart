@@ -526,7 +526,7 @@ class Game extends ChangeNotifier {
   String get shareText {
     final st = s!;
     final hearts = o.hearts && !st.relaxed ? ' with ${st.hearts} of 3 hearts' : '';
-    return 'I solved Shidoku $modeLabel in ${fmt(st.time)}$hearts! 🐕';
+    return 'I solved Shidoku: Shiba Puzzle $modeLabel in ${fmt(st.time)}$hearts! 🐕';
   }
 
   void hint() {
