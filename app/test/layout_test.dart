@@ -78,9 +78,25 @@ void main() {
         g.hint();
         g.hint();
         await shot('3-moves');
+        // long best times so the stats table is at its widest
+        for (final n in [5, 6, 7, 8, 9]) {
+          for (var d = 0; d < 3; d++) {
+            g.p.best['$n-$d'] = 3600 + 23 * 60 + 45;
+          }
+        }
         for (final s in [Sheet.drawer, Sheet.menu, Sheet.how, Sheet.stats, Sheet.lost]) {
           g.open(s);
           await shot('4-${s.name}');
+          if (s == Sheet.stats) {
+            // every column of the best-times table must be fully on screen
+            final view = tester.view.physicalSize / tester.view.devicePixelRatio;
+            for (final t in ['Board', 'Easy', 'Medium', 'Hard', '1:23:45']) {
+              for (final el in find.text(t).evaluate()) {
+                final r = tester.getRect(find.byWidget(el.widget).first);
+                expect(r.left >= 0 && r.right <= view.width, isTrue, reason: '${e.key}: "$t" cut off at $r');
+              }
+            }
+          }
         }
         // solve it for the win screen
         g.close();
