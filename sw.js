@@ -2,8 +2,10 @@
 // The page itself is fetched network-first, so a new release shows up on the next
 // normal load (no hard refresh). The cache is only the offline fallback.
 // Bump CACHE on every release: that also tells open copies of the game to offer a refresh.
-const CACHE = 'shidoku-v10';
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-180.png'];
+const CACHE = 'shidoku-v11';
+const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-180.png',
+  './fonts/fredoka-latin-500-normal.woff2', './fonts/fredoka-latin-600-normal.woff2',
+  './fonts/nunito-latin-400-normal.woff2', './fonts/nunito-latin-700-normal.woff2', './fonts/nunito-latin-800-normal.woff2'];
 
 self.addEventListener('install', e => {
   // cache:'reload' skips the browser's HTTP cache so the new shell is really new.
