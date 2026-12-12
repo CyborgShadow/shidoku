@@ -1,8 +1,10 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../art.dart';
 import '../game.dart';
@@ -10,6 +12,12 @@ import 'board.dart';
 import 'sheets.dart';
 import 'theme.dart';
 import 'widgets.dart';
+
+/// Whether the title screen shows the "All games" link back to the website.
+/// Only the web build shows it; tests can switch it on.
+bool showSiteLink = kIsWeb;
+
+void openSite() => launchUrl(Uri.parse('https://cyborgshadow.com/'), webOnlyWindowName: '_self');
 
 class Home extends StatefulWidget {
   final Game g;
@@ -46,6 +54,8 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     if (k == LogicalKeyboardKey.escape) {
       if (g.sheet == Sheet.start) {
         g.playPressed();
+      } else if (g.sheet == Sheet.none) {
+        g.toMenu();
       } else if (g.sheet != Sheet.none && !(g.s?.lost ?? false)) {
         g.close();
       }
@@ -73,7 +83,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     final wide = !narrow || landscapeShort;
     final pad = mq.padding;
     final edge = narrow ? 8.0 : 16.0;
-    final headerH = narrow ? 40.0 : 48.0;
+    final headerH = narrow ? 44.0 : 48.0;
     final top = math.max(narrow ? 8.0 : 12.0, pad.top);
     final hh = top + headerH;
     final s = g.s;
@@ -86,15 +96,27 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
           child: SizedBox(
             height: headerH,
             child: Row(children: [
-              Shiba(0, size: narrow ? 36 : 48),
+              if (g.sheet != Sheet.start)
+                BackPill('Menu', label: 'Back to menu', onTap: g.toMenu)
+              else if (showSiteLink)
+                BackPill('All games', label: 'Back to all games on cyborgshadow.com', onTap: () {
+                  g.click();
+                  openSite();
+                })
+              else
+                Shiba(0, size: narrow ? 36 : 48),
               const SizedBox(width: 10),
-              Expanded(
-                child: Text('Shidoku',
-                    maxLines: 1,
-                    overflow: TextOverflow.fade,
-                    softWrap: false,
-                    style: fredoka(narrow ? (w <= 360 ? 24 : 26) : 40, p.ink, height: 1.05).copyWith(letterSpacing: -0.5)),
-              ),
+              if (g.sheet == Sheet.start && showSiteLink)
+                const Spacer()
+              else
+                Expanded(
+                  child: Text('Shidoku',
+                      maxLines: 1,
+                      overflow: TextOverflow.fade,
+                      softWrap: false,
+                      style: fredoka(narrow ? (w <= 360 ? 24 : 26) : 40, p.ink, height: 1.05)
+                          .copyWith(letterSpacing: -0.5)),
+                ),
               IcoBtn(g.soundOn ? 'soundOn' : 'soundOff',
                   label: g.soundOn ? 'Mute sound' : 'Turn sound on', size: narrow ? 40 : 44, onTap: g.toggleSound),
               const SizedBox(width: 10),

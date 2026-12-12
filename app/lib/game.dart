@@ -671,11 +671,20 @@ class Game extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Back to the title screen. The puzzle, clock and progress stay as they are
+  /// (the clock pauses while a sheet is open), so Play picks up where you left off.
+  void toMenu() {
+    click();
+    save();
+    sheet = Sheet.start;
+    notifyListeners();
+  }
+
   void playPressed() {
     sound.start();
     sound.setMusic(o.music);
     play('level');
-    sheet = Sheet.none;
+    sheet = (s?.lost ?? false) ? Sheet.lost : Sheet.none;
     react('idle');
     if (!p.seenHow) {
       p.seenHow = true;
