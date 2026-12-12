@@ -289,3 +289,60 @@ class _BobState extends State<Bob> with SingleTickerProviderStateMixin {
     );
   }
 }
+
+/// Small rounded button with a painted left chevron and a short label, used for
+/// "All games" on the title screen and "Menu" while playing.
+class BackPill extends StatelessWidget {
+  final String text;
+  final String label;
+  final VoidCallback onTap;
+  const BackPill(this.text, {super.key, required this.label, required this.onTap});
+  @override
+  Widget build(BuildContext context) {
+    final p = Pal.of(context);
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.3,
+      child: Press(
+        onTap: onTap,
+        color: p.surf,
+        shadow: p.line,
+        label: label,
+        radius: 999,
+        minHeight: 41,
+        padding: const EdgeInsets.fromLTRB(10, 0, 14, 0),
+        child: ExcludeSemantics(
+          child: SizedBox(
+            height: 41,
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              CustomPaint(size: const Size(10, 16), painter: _Chevron(p.ink)),
+              const SizedBox(width: 7),
+              Text(text, maxLines: 1, softWrap: false, style: fredoka(16, p.ink, height: 1.1)),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Chevron extends CustomPainter {
+  final Color c;
+  _Chevron(this.c);
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawPath(
+        Path()
+          ..moveTo(size.width - 2, 2)
+          ..lineTo(2, size.height / 2)
+          ..lineTo(size.width - 2, size.height - 2),
+        Paint()
+          ..color = c
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.8
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round);
+  }
+
+  @override
+  bool shouldRepaint(covariant _Chevron old) => old.c != c;
+}

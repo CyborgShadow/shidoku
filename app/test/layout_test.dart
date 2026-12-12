@@ -9,6 +9,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shidoku/game.dart';
 import 'package:shidoku/main.dart';
+import 'package:shidoku/ui/home.dart' show showSiteLink;
+import 'package:shidoku/ui/widgets.dart' show BackPill;
 
 const devices = <String, (Size, double, EdgeInsets)>{
   'small320': (Size(320, 568), 1.0, EdgeInsets.only(top: 20)),
@@ -34,6 +36,8 @@ Future<void> loadFonts() async {
 void main() {
   final shots = Platform.environment['SHOTS'] == '1';
   setUpAll(loadFonts);
+  // The "All games" link only shows on the web build; show it here so its layout is covered too.
+  showSiteLink = true;
 
   for (final e in devices.entries) {
     for (final dark in [false, true]) {
@@ -69,10 +73,36 @@ void main() {
           }
         }
 
+        void tapTarget(String text) {
+          final f = find.widgetWithText(BackPill, text);
+          expect(f, findsOneWidget, reason: '${e.key}: "$text" button');
+          final r = tester.getRect(f);
+          expect(r.width >= 44 && r.height >= 44, isTrue, reason: '${e.key}: "$text" tap target is $r');
+          expect(r.left >= 0 && r.top >= 0, isTrue, reason: '${e.key}: "$text" off screen at $r');
+        }
+
         await shot('1-start');
+        tapTarget('All games');
+        expect(find.widgetWithText(BackPill, 'Menu'), findsNothing);
         g.sheet = Sheet.none;
         g.notifyListeners();
         await shot('2-game');
+        tapTarget('Menu');
+        expect(find.widgetWithText(BackPill, 'All games'), findsNothing);
+        // Menu goes back to the title screen and keeps the puzzle; Play picks it up again
+        g.tap(0);
+        final marks = List.of(g.s!.marks), time = g.s!.time;
+        await tester.tap(find.widgetWithText(BackPill, 'Menu'));
+        await tester.pump();
+        expect(g.sheet, Sheet.start);
+        expect(g.s!.marks, marks);
+        expect(g.s!.time, time);
+        g.p.seenHow = true;
+        g.playPressed();
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(g.sheet, Sheet.none);
+        expect(g.s!.marks, marks);
+        g.undo();
         // play a few moves: a paw, a shiba via hints
         g.tap(0);
         g.hint();
